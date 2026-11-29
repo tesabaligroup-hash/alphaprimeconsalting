@@ -75,7 +75,7 @@ def notify(text):
 
 
 SUBJ = {"rus": "Русский", "math": "Математика", "okr": "Окружающий мир", "lit": "Литература", "eng": "Английский"}
-REW = {"ps": "🎮 Вечер PlayStation", "cinema": "🍿 Кино", "kids": "🎠 Детский центр", "skate": "⛸️ Каток", "aqua": "🌊 Аквапарк", "padel": "🎾 Падл"}
+REW = {"ps": "🎮 Вечер PlayStation", "cinema": "🍿 Кино", "kids": "🎠 Детский центр", "skate": "⛸️ Каток", "splash": "💦 Аквапарк Splash", "aqua": "🌊 Аквапарк Waterbom", "padel": "🎾 Падл", "pm_small": "🧸 Pop Mart маленькая", "pm_plush": "🐰 Pop Mart большая"}
 
 
 def lesson_name(k):
@@ -100,6 +100,10 @@ def diff_notify(old, new):
     for r in new.get("pendR", []):
         if r.get("st") == "wait" and (r.get("id"), r.get("date")) not in orw:
             notify(f"🎡 Заявка на награду: <b>{REW.get(r.get('id'), r.get('id'))}</b>{link}")
+    ob = {p.get("id") for p in old.get("pendB", []) or []}
+    for p in new.get("pendB", []) or []:
+        if p.get("id") not in ob:
+            notify(f"📚 Дочитала книгу <b>{p.get('title', '')}</b> — подтверди, и будет +100 ⭐{link}")
     orc = old.get("roomChecks", {}) or {}
     for d, rc in (new.get("roomChecks", {}) or {}).items():
         if d in orc and orc[d].get("st") == rc.get("st"):
