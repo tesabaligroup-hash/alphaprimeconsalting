@@ -266,6 +266,29 @@ textarea.diary:focus,.namein:focus{outline:none;border-color:var(--lav)}
   .subs{margin-left:0}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+/* ёлочка знаний */
+.nyhead{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.nyhead b{flex:1;font-size:20px}
+.nyscene{position:relative;height:min(58vh,600px);border-radius:26px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:14px;background:#1b1640}
+.nybg{position:absolute;inset:-20px;background:url(img/room_newyear.webp) center/cover;filter:blur(7px) brightness(.42) saturate(1.2)}
+.snow i{position:absolute;top:-30px;color:#fff;opacity:.85;animation:nysnow linear infinite;pointer-events:none}
+@keyframes nysnow{to{transform:translate(30px,110vh) rotate(360deg)}}
+.nytree{position:absolute;left:50%;bottom:4%;height:92%;transform:translateX(-50%);filter:drop-shadow(0 10px 20px rgba(0,0,0,.4))}
+.nytree .lt{animation:nyblink 1.6s ease-in-out infinite}@keyframes nyblink{50%{filter:brightness(.4)}}
+.nytree .orn.new{animation:nypop .7s cubic-bezier(.3,1.6,.5,1)}@keyframes nypop{0%{transform:translateY(-60px) scale(.2);opacity:0}100%{transform:none;opacity:1}}
+.nystar.on{animation:nyglow 1.8s ease-in-out infinite;transform-origin:150px 38px}@keyframes nyglow{50%{transform:scale(1.12)}}
+.gifts span{position:absolute;bottom:2%;font-size:34px;transform:translateX(-50%)}
+.nygirl{position:absolute;left:2%;bottom:2%;height:62%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.nypet{position:absolute;right:3%;bottom:2%;height:34%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.nybig{display:flex;flex-direction:column;align-items:center;width:100%;font-size:22px;padding:16px;margin-bottom:14px;background:linear-gradient(135deg,#4fb3ff,#6a48c9)}.nybig small{font-size:12px;opacity:.85;font-weight:700}
+.nycard h3{margin-bottom:4px}
+.nyopts{display:flex;flex-direction:column;gap:10px;margin-top:12px}.nyopts .btn{white-space:normal;font-size:17px;padding:14px}
+.nyletter{font-size:19px;line-height:2.1;text-align:left;background:#fffdf3;border:2px dashed #f2b93b;border-radius:16px;padding:12px 14px}
+.nyletter .wtok.found{background:#d7f7e6}.nyletter .wtok.miss{background:#ffe1e6}.nyletter .wtok.extra{background:#ffe1e6;text-decoration:line-through}.nyletter .fix{color:#1c9a62}
+.nybags{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.nybag{background:linear-gradient(135deg,#ffe9f3,#f3e8ff);border:2px solid var(--lav2);border-radius:18px;padding:10px;min-height:90px;cursor:pointer}
+.nybag div{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.nybag span{background:#fff;border-radius:10px;padding:3px 8px;font-size:13px;font-weight:700}
+.chip.sel{background:var(--gold);color:#5a3a00;transform:scale(1.06)}
+.nyhome{background:linear-gradient(135deg,#1f3b73,#6a48c9);color:#fff;cursor:pointer;position:relative;overflow:hidden}.nyhome .muted{color:#e7defc}
 </style>
 </head>
 <body>
@@ -287,6 +310,7 @@ textarea.diary:focus,.namein:focus{outline:none;border-color:var(--lav)}
     <section class="page" id="shop"></section>
     <section class="page" id="hobby"></section>
     <section class="page" id="rewards"></section>
+    <section class="page" id="ny"></section>
   </main>
   <nav id="nav">
     <button data-p="home"><b>🏠</b><span>Дом</span></button>
@@ -329,14 +353,14 @@ const ROOMS=[
   {id:'garden',nm:'Сад у замка',e:'🌸',price:0,ds:'Здесь тренировки с мячиками',unlock:'Откроется после первой тренировки с мячиками'},
   {id:'cave',nm:'Пещера Искры',e:'💎',price:0,ds:'Домик дракончика с кристаллами',unlock:'Откроется, когда дракончик подрастёт'},
   {id:'terrace',nm:'Терраса на Бали',e:'🌴',price:120,lvl:4,ds:'Пальмы и океан'},
-  {id:'newyear',nm:'Новогодняя гостиная',e:'🎄',price:0,ds:'Только с 1 декабря по 10 января',unlock:'Откроется 1 декабря',season:1},
+  {id:'newyear',nm:'Новогодняя гостиная',e:'🎄',price:0,ds:'Только с 28 ноября по 10 января',unlock:'Откроется 28 ноября',season:1},
 ];
 const INDOOR=['attic','bedroom','playroom'];
 function checkUnlocks(){const add=(id,msg)=>{if(!S.rooms.includes(id)){S.rooms.push(id);if(S.started)setTimeout(()=>{flash();chime([523,659,784,1047]);toast(msg)},900)}};
   if(S.log.some(e=>e.act==='done'))add('study','📚 Открыта Волшебная классная! Теперь уроки проходят там');
   if(Object.keys(S.neuro||{}).length)add('garden','🌸 Открыт Сад у замка! Тренировки теперь там');
   if(S.petStage>=2)add('cave','💎 '+S.petName+' подрос и открыл свою пещеру!');
-  const d=new Date(),ny=d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=10);
+  const ny=nySeason();
   if(ny)add('newyear','🎄 Открыта Новогодняя гостиная!');else{S.rooms=S.rooms.filter(r=>r!=='newyear');if(S.room==='newyear')S.room='attic'}}
 // где сейчас персонажи: на уроке — в классной, на тренировке — в саду, иначе — в своей комнате
 function sceneRoom(ctx){const working=S.focus&&S.focus.mode==='work'&&S.focus.end>Date.now();
@@ -359,7 +383,7 @@ const REWARDS=[
   {id:'skate',e:'⛸️',nm:'Каток',price:200},
   {id:'kids',e:'🎠',nm:'Детский центр (Mai Main и т.п.)',price:250},
   {id:'splash',e:'💦',nm:'Аквапарк Splash (Finns)',price:350},
-  {id:'aqua',e:'🌊',nm:'Аквапарк Waterbom',price:1300},
+  {id:'aqua',e:'🌊',nm:'Аквапарк Waterbom',price:495},
   {id:'padel',e:'🎾',nm:'Падл на выходных',price:0,neuro:5},
   {id:'pm_small',e:'🧸',nm:'Маленькая игрушка Pop Mart',price:179,pm:1},
   {id:'pm_plush',e:'🐰',nm:'Большая игрушка Pop Mart',price:450,pm:1},
@@ -852,6 +876,7 @@ function renderHome(){
      <svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#e9e0ff" stroke-width="5"/><circle cx="18" cy="18" r="15.5" fill="none" stroke="url(#gr)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${pct*97.4} 97.4" transform="rotate(-90 18 18)"/><defs><linearGradient id="gr"><stop offset="0" stop-color="#b89cf5"/><stop offset="1" stop-color="#6a48c9"/></linearGradient></defs><text x="18" y="21" text-anchor="middle" font-size="9" font-weight="900" fill="#6a48c9">${Math.round(pct*100)}%</text></svg>
      <div style="flex:1"><h3>Режим дня</h3><div class="muted">${pct>=1?'Всё выполнено! Ты супер 🌟':`${doneN} из ${L.length} дел`}</div></div><b style="font-size:24px">›</b>
    </div>
+   ${nySeason()?`<div class="card nyhome" onclick="go('ny')"><h3>🎄 Ёлочка знаний</h3><div class="muted">Наряжай ёлку и готовься к экзамену по русскому! Игрушек: ${Math.min(nyState().orn,NY_TREE)}/${NY_TREE} · квест дня ${(nyState().quests[today()]||{}).done?'✅':'ждёт 🎁'}</div></div>`:''}
    ${(S.books||[]).filter(b=>b.st==='reading').length?`<div class="card" onclick="htab='books';go('hobby')" style="cursor:pointer"><h3>📖 Читаю сейчас</h3><div class="muted">${S.books.filter(b=>b.st==='reading').map(b=>`${esc(b.title)}${b.total?` — ${Math.round(b.page/b.total*100)}%`:''}`).join(' · ')}</div></div>`:''}
    ${S.girl<4?`<div class="card" onclick="openShop('me')" style="background:linear-gradient(135deg,#fff,#fff6e0)"><h3>✨ Приведи себя в порядок</h3><div class="muted">Неделя 1: ${S.girl}/4. Следующее — ${CARE[S.girl].e} ${CARE[S.girl].nm} за ${CARE[S.girl].price} 💎</div></div>`:''}
    </div></div>`;
@@ -1235,7 +1260,7 @@ function renderParent(){const wk=weekStats();
     h+=`</div><div class="card"><h3>📚 Прочитанные книги (${(S.pendB||[]).length})</h3>`;if(!(S.pendB||[]).length)h+=`<div class="muted">Пока нечего подтверждать</div>`;
     (S.pendB||[]).forEach(p=>{h+=`<div class="prow"><span class="tx">📖 ${esc(p.title)}<small>дочитала ${p.date}</small></span><button class="btn small" onclick="act({t:'appB',id:'${p.id}'})">✓ +100 ⭐</button><button class="btn small ghost" onclick="act({t:'noB',id:'${p.id}'})">Ещё не дочитала</button></div>`});
     const ex=(S.exams||[]).slice(-5).reverse();
-    h+=`</div><div class="card"><h3>🎓 Экзамен сдан — +100 ⭐</h3><div class="muted" style="font-size:13px">Нажми предмет, по которому она сдала экзамен.</div><div class="chips">${EXAM_SUBJ.filter(s=>SUBJ[s]).map(s=>`<button class="chip" onclick="if(this.dataset.ok){act({t:'exam',s:'${s}'});renderParent()}else{this.dataset.ok=1;this.textContent='Точно? ${SUBJ[s].nm} ✓';}">${SUBJ[s].e} ${SUBJ[s].nm}</button>`).join('')}</div>${ex.length?`<div class="muted" style="font-size:12px;margin-top:6px">Уже отмечено: ${ex.map(e=>SUBJ[e.s].nm+' ('+e.date+')').join(', ')}</div>`:''}`;
+    h+=`</div><div class="card"><h3>🎓 Экзамен сдан — +100 ⭐</h3><div class="muted" style="font-size:13px">Нажми предмет, по которому она сдала экзамен.</div><div class="chips">${EXAM_SUBJ.filter(s=>SUBJ[s]).map(s=>`<button class="chip" onclick="if(this.dataset.ok){act({t:'exam',s:'${s}'});renderParent()}else{this.dataset.ok=1;this.textContent='Точно? ${SUBJ[s].nm} ✓';}">${SUBJ[s].e} ${SUBJ[s].nm}</button>`).join('')}</div>${ex.length?`<div class="muted" style="font-size:12px;margin-top:6px">Уже отмечено: ${ex.map(e=>SUBJ[e.s].nm+' ('+e.date+')').join(', ')}</div>`:''}${S.ny?(()=>{const t=nyTopics();return`<div class="muted" style="font-size:12px;margin-top:6px">🎄 Ёлочка знаний (русский): повторено тем ${t.ok} из ${t.total}${t.weak.length?' · путается: '+t.weak.slice(0,3).map(l=>ltitle('rus',+l)).join('; '):''}</div>`})():''}`;
     h+=`</div><div class="card"><h3>⭐ Звёзды за другое</h3><div class="chips">${STAR_EXTRA.map(([e,nm,n])=>`<button class="chip" onclick="act({t:'stars',n:${n},why:'${nm}'});renderParent()">${e} ${nm} +${n}</button>`).join('')}</div><div style="display:flex;gap:8px;margin-top:8px"><input class="namein" id="xsWhy" style="font-size:16px;flex:2;margin:0" maxlength="40" placeholder="За что"><input class="namein" id="xsN" type="number" style="font-size:16px;flex:1;margin:0" placeholder="⭐"><button class="btn small gold" onclick="const n=+$('#xsN').value;if(n>0){act({t:'stars',n,why:($('#xsWhy').value||'').trim()});renderParent()}">Дать</button></div>${(S.starLog||[]).length?`<div class="muted" style="font-size:12px;margin-top:6px">Последние: ${S.starLog.slice(-4).reverse().map(x=>esc(x.why||'бонус')+' +'+x.n).join(', ')}</div>`:''}`;
     h+=`</div><div class="card"><h3>🎡 Заявки на награды</h3>`;const pr=S.pendR.map((r,k)=>({...r,k})).filter(r=>r.st==='wait');if(!pr.length)h+=`<div class="muted">Нет заявок</div>`;
     pr.forEach(r=>{const R=REWARDS.find(x=>x.id===r.id);h+=`<div class="prow"><span class="tx">${R.e} ${r.toy?esc(r.toy)+' · ':''}${R.nm}<small>${r.date}</small></span><button class="btn small" onclick="act({t:'okR',id:'${r.id}',date:'${r.date}'})">Подтвердить</button><button class="btn small ghost" onclick="act({t:'noR',id:'${r.id}',date:'${r.date}'})">Отказать</button></div>`});
@@ -1460,9 +1485,162 @@ async function mamaLogin(){const k=$('#skey').value.trim();try{const r=await fet
 async function mamaLoad(){try{const r=await fetch(`${API}/state?key=${encodeURIComponent(SYNC.key)}`);if(!r.ok)throw 0;const j=await r.json();if(!j.state){modal(`<h2>👩 Кабинет мамы</h2><p class="muted">iPad ещё ни разу не присылал данные. Подключи его: «Для мамы» → «Связь» на iPad.</p>`);return}
   S=j.state;S.updated=j.updated;if(!$('#ov').classList.contains('on')||$('#modal h2'))renderParent();$('#ov').classList.add('on')}catch(e){toast('⚠️ Нет связи с сервером')}}
 
+/* =================== НОВОГОДНЯЯ ЁЛКА ЗНАНИЙ (подготовка к экзамену по русскому) =================== */
+// сезон: с 28 ноября по 10 января
+function nySeason(d){d=d||new Date();const m=d.getMonth(),dt=d.getDate();return(m===10&&dt>=28)||m===11||(m===0&&dt<=10)}
+// дополнительные вопросы к экзамену: [урок, вопрос, [верный, неверный, неверный], пояснение]
+const NYQ=[
+[8,'Главные члены предложения — это…',['Подлежащее и сказуемое','Дополнение и обстоятельство','Предлог и союз'],'Подлежащее и сказуемое — основа предложения.'],
+[8,'«Снег идёт». Какое слово — подлежащее?',['Снег','Идёт','Тут нет подлежащего'],'Подлежащее отвечает на вопрос «кто? что?» — снег.'],
+[8,'На какие вопросы отвечает сказуемое?',['Что делает? Что сделал?','Кто? Что?','Какой? Чей?'],'Сказуемое говорит, что делает подлежащее.'],
+[9,'Какое из этих сочетаний — словосочетание?',['Пушистый снег','Снег идёт','На столе'],'В словосочетании от главного слова к зависимому можно задать вопрос: снег (какой?) пушистый.'],
+[9,'Подлежащее и сказуемое вместе — это…',['Грамматическая основа','Словосочетание','Обращение'],'Основа предложения — не словосочетание.'],
+[10,'Сколько грамматических основ в сложном предложении?',['Две и больше','Одна','Ни одной'],'Сложное предложение состоит из нескольких простых.'],
+[10,'«Наступила зима, и выпал снег». Это предложение…',['Сложное','Простое','Вопросительное'],'Две основы: зима наступила, снег выпал.'],
+[11,'Чем обычно разделяют части сложного предложения?',['Запятой','Точкой','Вопросительным знаком'],'Между частями сложного предложения ставят запятую.'],
+[12,'Слово, у которого несколько значений, называется…',['Многозначным','Однозначным','Устаревшим'],'Например, «ручка»: у двери и для письма.'],
+[12,'Какое слово однозначное?',['Берёза','Ручка','Нос'],'У берёзы одно значение, а у ручки и носа — несколько.'],
+[13,'Синонимы — это слова…',['Близкие по значению','Противоположные по значению','Одинаковые по звучанию'],'Смелый — храбрый.'],
+[13,'Антоним к слову «холодный»:',['Горячий','Морозный','Ледяной'],'Антонимы — противоположные слова.'],
+[13,'Синоним к слову «смелый»:',['Храбрый','Трусливый','Весёлый'],'Смелый и храбрый — близкие по смыслу.'],
+[14,'«Коса» у девочки и «коса» для травы — это…',['Омонимы','Синонимы','Антонимы'],'Пишутся и звучат одинаково, а значения разные.'],
+[15,'Что значит «бить баклуши»?',['Бездельничать','Драться','Колоть дрова'],'Фразеологизм — устойчивое выражение.'],
+[15,'«Как снег на голову» значит…',['Неожиданно','Холодно','Очень медленно'],'Так говорят о том, что случилось внезапно.'],
+[15,'Какое слово устаревшее?',['Кафтан','Куртка','Свитер'],'Кафтан носили давно, сейчас так почти не говорят.'],
+[16,'На какие вопросы отвечает имя числительное?',['Сколько? Который?','Что делает?','Какой? Чей?'],'Числительное называет число или порядок при счёте.'],
+[16,'Какое слово — числительное?',['Семь','Семья','Неделя'],'Семь — это число.'],
+[16,'Имя прилагательное обозначает…',['Признак предмета','Действие предмета','Сам предмет'],'Какой? Какая? — снег белый.'],
+[16,'Глагол обозначает…',['Действие предмета','Признак предмета','Число'],'Что делать? — бежать, наряжать.'],
+[17,'Однокоренные слова — это…',['Слова с общим корнем и близким значением','Слова с одинаковым окончанием','Синонимы'],'Снег — снежинка — снеговик.'],
+[17,'Найди однокоренное к слову «снег»:',['Снежинка','Сугроб','Зима'],'В снежинке тот же корень: снег/снеж.'],
+[17,'Какое слово лишнее: вода, водитель, водный?',['Водитель','Вода','Водный'],'Водитель — от «водить», а не от «вода».'],
+[18,'Сколько гласных звуков в русском языке?',['6','10','33'],'Звуков 6: а, о, у, ы, и, э. Гласных букв — 10.'],
+[18,'Какие буквы могут обозначать два звука?',['Е, Ё, Ю, Я','А, О, У','Ь, Ъ'],'В начале слова и после гласной: ёлка — [й’олка].'],
+[19,'Какие согласные всегда твёрдые?',['Ж, Ш, Ц','Ч, Щ, Й','Б, В, Г'],'Ж, ш, ц — всегда твёрдые.'],
+[19,'Какие согласные всегда мягкие?',['Ч, Щ, Й','Ж, Ш, Ц','П, Т, К'],'Ч, щ, й — всегда мягкие.'],
+[20,'Как правильно?',['Вьюга','Въюга','Вюга'],'Разделительный Ь пишут в корне перед е, ё, ю, я, и.'],
+[20,'Как правильно?',['Воробьи','Вороби','Воробъи'],'Ь разделяет: вороб-ьи.'],
+[21,'Корень — это…',['Общая часть однокоренных слов','Изменяемая часть слова','Часть перед корнем'],'В корне главное значение слова.'],
+[21,'Какое чередование в корне: нога — ножка?',['г / ж','о / а','н / ж'],'Звуки в корне могут чередоваться: г — ж.'],
+[22,'Какое слово сложное?',['Снегопад','Снеговик','Снежок'],'В снегопаде два корня: снег + пад.'],
+[22,'Какие соединительные гласные бывают в сложных словах?',['О и Е','А и Я','У и Ю'],'Пароход, землекоп.'],
+[23,'Для чего нужно окончание?',['Чтобы связать слова в предложении','Чтобы образовать новое слово','Чтобы показать главное значение'],'Окончание меняется при изменении формы слова.'],
+[23,'Какое окончание в слове «зимой»?',['-ой','-им-','-зим-'],'Зим-ой: корень «зим», окончание «-ой».'],
+[24,'В каком слове нулевое окончание?',['Стол','Стола','Столу'],'Стол□ — окончания не слышно, но оно есть.'],
+[24,'Какое слово неизменяемое?',['Пальто','Шапка','Шарф'],'Пальто не меняется: нет пальта, в пальто.'],
+[25,'Где стоит приставка?',['Перед корнем','После корня','После окончания'],'При-лете-л: «при» перед корнем.'],
+[25,'Какая приставка в слове «подарок»?',['По-','Да-','-ок'],'По-дар-ок.'],
+[26,'Как отличить приставку от предлога?',['Предлог пишется отдельно от слова','Приставка пишется отдельно','Они всегда одинаковые'],'Между предлогом и словом можно вставить другое слово.'],
+[26,'Что значит приставка «при-» в слове «прилетел»?',['Приближение','Удаление','Сделать снова'],'Прилетел — приблизился.'],
+[27,'Где стоит суффикс?',['После корня','Перед корнем','После окончания'],'Дом-ик: суффикс после корня.'],
+[27,'Какой суффикс в слове «ёлочка»?',['-очк-','-ёл-','-а'],'Ёл-очк-а.'],
+[28,'Что значит суффикс -ик- в слове «домик»?',['Что-то маленькое','Профессию','Что-то большое'],'Домик — маленький дом.'],
+[28,'Какой суффикс обозначает профессию?',['-ист- (пианист)','-ик- (домик)','-онок- (котёнок)'],'Пианист, тракторист — кто чем занимается.'],
+[29,'Основа слова — это…',['Слово без окончания','Только корень','Приставка и окончание'],'Зимн-ий: основа «зимн».'],
+[29,'Какая основа у слова «зимний»?',['Зимн-','Зим-','Зимний'],'Окончание «-ий» в основу не входит.'],
+[30,'Как проверить безударную гласную в корне?',['Изменить слово, чтобы гласная стала ударной','Посмотреть на окончание','Заменить синонимом'],'Леса — лес, зима — зимы.'],
+[30,'Вставь букву: з…ма',['и','е','а'],'Проверка: зимы.'],
+[30,'Вставь букву: сн…жинка',['е','и','я'],'Проверка: снег.'],
+[30,'Вставь букву: л…сной',['е','и','а'],'Проверка: лес.'],
+[30,'Вставь букву: г…ра',['о','а','у'],'Проверка: горы.'],
+[31,'Вставь букву: моро…',['з','с','ж'],'Проверка: морозы.'],
+[31,'Вставь букву: сапо…ки',['ж','ш','з'],'Проверка: сапожок.'],
+[31,'Вставь букву: ду…',['б','п','в'],'Проверка: дубы.'],
+[31,'Как проверить парную согласную в корне?',['Изменить слово, чтобы после неё стояла гласная','Поставить ударение','Подобрать антоним'],'Снег — снега, мороз — морозы.'],
+[31,'Проверочное слово к «снег»:',['Снега','Снежок','Белый'],'В «снега» после г стоит гласная.'],
+];
+// письма Деду Морозу с ошибками: [ошибка|правильно]
+const NY_LETTERS=[
+'Дорогой Дедушка [Мароз|Мороз]! Я живу на [остраве|острове] Бали. Здесь нет [снига|снега], но мы с дракончиком наряжаем [ёлачку|ёлочку]. Пришли мне, пожалуйста, [книшку|книжку] про зверей.',
+'Привет, [Снигурочка|Снегурочка]! У нас на Бали тёплая [зема|зима]. Мы с [подрушкой|подружкой] пекли [пирошки|пирожки] и смотрели на [звёсды|звёзды].',
+'Зимой [вороби|воробьи] прячутся от [вюги|вьюги]. Я сделала им [кармушку|кормушку] из коробки. Теперь у птиц есть [абед|обед].',
+'Мы украсили ёлку. На [виршине|вершине] горит [звизда|звезда]. Внизу лежит [пушыстый|пушистый] снег из ваты. Ночью ёлка [свитится|светится].',
+'Скоро Новый год! Мы будем [вадить|водить] хоровод. Мама испечёт [пирок|пирог], а папа зажжёт [гирлянту|гирлянду]. Я жду [чюдо|чудо]!',
+'Утром мы нашли на пляже ракушку, маленькую [рыпку|рыбку] и [звёздачку|звёздочку]. [Вада|Вода] была тёплая, а [песог|песок] — горячий.',
+];
+// разложи подарки по мешкам
+const NY_SORTS=[
+{t:'Части речи',bags:['Существительное','Прилагательное','Глагол'],w:[['ёлка',0],['подарок',0],['снежинка',0],['пушистый',1],['зимний',1],['яркий',1],['сверкает',2],['наряжать',2],['дарит',2]]},
+{t:'Найди корень — разложи родственников',bags:['снег','лес','мороз'],w:[['снежок',0],['снеговик',0],['снежинка',0],['лесной',1],['лесник',1],['перелесок',1],['морозный',2],['морозить',2],['заморозки',2]]},
+{t:'Какое предложение по цели?',bags:['Повествовательное','Вопросительное','Побудительное'],w:[['Идёт снег.',0],['Ёлка стоит у окна.',0],['Где мой подарок?',1],['Ты видел Деда Мороза?',1],['Наряди ёлку!',2],['Пожалуйста, зажги гирлянду.',2]]},
+{t:'Какую букву пишем? Проверь ударением',bags:['Пишем Е','Пишем И'],w:[['сн…жинка',0],['л…сной',0],['св…тлячок',0],['з…мний',1],['к…товый',1],['л…сток',1]]},
+{t:'Синоним или антоним к слову «весёлый»?',bags:['Синоним','Антоним'],w:[['радостный',0],['весёленький',0],['задорный',0],['грустный',1],['печальный',1],['скучный',1]]},
+];
+const NY_SLOTS=[[150,70],[136,98],[164,96],[150,120],[120,132],[178,130],[104,160],[140,156],[172,164],[198,158],[118,188],[150,190],[184,190],[92,214],[126,220],[160,222],[196,216],[214,236],[82,250],[112,256],[146,258],[180,256],[212,262],[236,268]];
+const NY_COL=[['#ff5f7e','#c2185b'],['#ffd66b','#e6a100'],['#7ec8ff','#2f7fd1'],['#c9a7ff','#7c4dff'],['#8ef0c0','#20a070'],['#ffb37e','#e0601b']];
+const NY_DAY_CAP=8,NY_TREE=NY_SLOTS.length;
+function nyState(){S.ny=S.ny||{orn:0,trees:0,day:'',dayN:0,seen:{},wrong:[],quests:{},gifts:0,n:0};return S.ny}
+function nyPool(){const P=[];QB.forEach((q,i)=>{if(q[0]==='rus')P.push({id:'q'+i,l:q[1],q:q[2],a:q[3],e:q[4]})});NYQ.forEach((q,i)=>P.push({id:'n'+i,l:q[0],q:q[1],a:q[2],e:q[3]}));return P}
+function nyTopics(){const ny=nyState(),P=nyPool(),by={};P.forEach(q=>{(by[q.l]=by[q.l]||[]).push(q)});const ls=Object.keys(by);
+  const ok=ls.filter(l=>by[l].every(q=>(ny.seen[q.id]||{}).c>0));const weak=ls.filter(l=>by[l].some(q=>ny.wrong.includes(q.id)));return{total:ls.length,ok:ok.length,weak}}
+function nyPick(){const ny=nyState(),P=nyPool();
+  // ошибки возвращаются через 3 вопроса
+  const due=ny.wrong.map(id=>P.find(q=>q.id===id)).filter(q=>q&&(ny.n-((ny.seen[q.id]||{}).at||0))>=3);if(due.length)return due[0];
+  // новые вопросы — по порядку тем, чтобы темы закрывались одна за другой
+  const fresh=P.filter(q=>!ny.seen[q.id]).sort((a,b)=>a.l-b.l);if(fresh.length)return fresh[Math.floor(Math.random()*Math.min(3,fresh.length))];
+  const s=[...P].sort((a,b)=>((ny.seen[a.id]||{}).at||0)-((ny.seen[b.id]||{}).at||0));return s[Math.floor(Math.random()*Math.min(10,s.length))]}
+function nyQuestKind(d){const k=Math.round((new Date(d||today())-new Date('2026-11-28'))/864e5);return k%2===0?{t:'letter',i:(k/2)%NY_LETTERS.length}:{t:'sort',i:((k-1)/2)%NY_SORTS.length}}
+function nyTreeSVG(n,full){let o='';for(let i=0;i<Math.min(n,NY_TREE);i++){const[x,y]=NY_SLOTS[i],c=i%NY_COL.length;o+=`<g class="orn${i===n-1&&nyJust?' new':''}" style="transform-origin:${x}px ${y}px"><rect x="${x-2.5}" y="${y-13}" width="5" height="4" rx="1" fill="#d9b44a"/><circle cx="${x}" cy="${y}" r="9" fill="url(#og${c})"/><circle cx="${x-3}" cy="${y-3}" r="2.6" fill="#fff" opacity=".75"/></g>`}
+  const lights=Array.from({length:14},(_,i)=>{const t=i/13,x=70+t*160,y=120+t*150+Math.sin(t*12)*6;return`<circle class="lt" cx="${x}" cy="${y}" r="3.2" fill="${['#fff7a8','#ff8fc0','#9fe7ff'][i%3]}" style="animation-delay:${(i%5)*.3}s;opacity:${n>=(i+1)*NY_TREE/14?1:.15}"/>`}).join('');
+  return`<svg viewBox="0 0 300 330" class="nytree"><defs>${NY_COL.map((c,i)=>`<radialGradient id="og${i}" cx=".35" cy=".35"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></radialGradient>`).join('')}<linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#1f8a5a"/><stop offset=".5" stop-color="#2fb070"/><stop offset="1" stop-color="#17704a"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="4"/></filter></defs>
+  <rect x="136" y="285" width="28" height="34" rx="4" fill="#7a4a2a"/>
+  <polygon points="150,40 205,125 95,125" fill="url(#tg)"/><polygon points="150,85 228,200 72,200" fill="url(#tg)"/><polygon points="150,150 252,290 48,290" fill="url(#tg)"/>
+  <path d="M95 125 Q150 140 205 125 M72 200 Q150 218 228 200 M48 290 Q150 308 252 290" stroke="#156b45" stroke-width="3" fill="none" opacity=".5"/>
+  ${lights}${o}
+  <g class="nystar ${full?'on':''}"><polygon points="150,8 158,30 182,30 162,44 170,66 150,52 130,66 138,44 118,30 142,30" fill="${full?'#ffd34d':'none'}" stroke="${full?'#fff3b0':'#ffffff88'}" stroke-width="2.5" ${full?'filter="url(#glow)"':''}/>${full?'<polygon points="150,8 158,30 182,30 162,44 170,66 150,52 130,66 138,44 118,30 142,30" fill="#ffd34d"/>':''}</g></svg>`}
+let nyJust=false;
+function renderNY(){const ny=nyState(),el=$('#ny');if(ny.day!==today()){ny.day=today();ny.dayN=0}
+  const tp=nyTopics(),qk=nyQuestKind(),qd=ny.quests[today()],full=ny.orn>=NY_TREE;
+  const snow=Array.from({length:26},(_,i)=>`<i style="left:${Math.random()*100}%;animation-duration:${6+Math.random()*7}s;animation-delay:${-Math.random()*10}s;font-size:${10+Math.random()*12}px">❄</i>`).join('');
+  const gifts=Array.from({length:Math.min(ny.gifts,7)},(_,i)=>`<span style="left:${50+(i%2?1:-1)*(16+Math.floor(i/2)*11)}%">🎁</span>`).join('');
+  let h=`<div class="nyhead"><button class="btn small ghost" onclick="go('home')">← Домой</button><b>🎄 Ёлочка знаний</b><span class="tag">${ny.trees?'Ёлок: '+ny.trees+' · ':''}${Math.min(ny.orn,NY_TREE)}/${NY_TREE}</span></div>
+  <div class="nyscene"><div class="nybg"></div><div class="snow">${snow}</div>${nyTreeSVG(ny.orn,full)}<div class="gifts">${gifts}</div>
+   <img class="nygirl" src="${IMG(girlImg())}" alt=""><img class="nypet" src="${IMG(petImg('happy'))}" alt=""></div>`;
+  h+=full?`<div class="card nycard" style="text-align:center"><h3>🌟 Ёлка наряжена!</h3><div class="muted">Звезда зажглась. Ты получила +30 ⭐</div><button class="btn gold" style="margin-top:10px" onclick="nyNewTree()">🎄 Нарядить новую ёлку</button></div>`
+   :`<button class="btn nybig" onclick="nyAsk()">❄️ Снежный вопрос <small>${ny.dayN<NY_DAY_CAP?`игрушек сегодня ${ny.dayN}/${NY_DAY_CAP}`:'игрушки на сегодня кончились — можно тренироваться'}</small></button>`;
+  h+=`<div class="card nycard"><h3>${qk.t==='letter'?'🎅 Квест дня: письмо Деду Морозу':'🎁 Квест дня: разложи подарки'}</h3><div class="muted">${qk.t==='letter'?'Найди в письме все ошибки — Дед Мороз очень просил!':NY_SORTS[qk.i].t}</div>
+   ${qd&&qd.done?`<div class="tag ok" style="margin-top:8px">✅ Выполнен! Подарок под ёлкой</div>`:`<button class="btn small gold" style="margin-top:10px" onclick="${qk.t==='letter'?'nyLetter()':'nySort()'}">Начать · +5 ⭐</button>`}</div>`;
+  h+=`<div class="card nycard"><h3>✏️ Готовлюсь к экзамену по русскому</h3><div class="bar" style="max-width:none;height:12px;margin-top:6px"><i style="width:${Math.round(tp.ok/tp.total*100)}%"></i></div><div class="muted" style="margin-top:6px">Повторено тем: <b>${tp.ok} из ${tp.total}</b>${tp.weak.length?`<br>Повторить ещё: ${tp.weak.slice(0,4).map(l=>ltitle('rus',+l)).join('; ')}`:''}</div></div>
+   <div class="muted" style="font-size:12px;text-align:center">Каждый верный ответ — игрушка на ёлку. Наряди всю ёлку — зажжётся звезда и +30 ⭐</div>`;
+  el.innerHTML=h;if(nyJust){nyJust=false;chime([784,988,1175])}}
+function nyAsk(){const ny=nyState(),q=nyPick();if(!q)return;const opts=q.a.map((t,i)=>({t,ok:i===0})).sort(()=>Math.random()-.5);window._nyq={q,opts};
+  modal(`<div style="font-size:40px">❄️</div><div class="muted" style="font-size:12px">${esc(ltitle('rus',q.l))}</div><h2 style="font-size:22px">${esc(q.q)}</h2><div class="nyopts">${opts.map((o,i)=>`<button class="btn ghost" onclick="nyAnswer(${i},this)">${esc(o.t)}</button>`).join('')}</div>`)}
+function nyAnswer(i,btn){const{q,opts}=window._nyq,ny=nyState(),o=opts[i];ny.n++;const s=ny.seen[q.id]=ny.seen[q.id]||{c:0,w:0};s.at=ny.n;
+  if(o.ok){s.c++;ny.wrong=ny.wrong.filter(x=>x!==q.id);
+    if(ny.dayN<NY_DAY_CAP&&ny.orn<NY_TREE){ny.dayN++;ny.orn++;nyJust=true;earn({xp:4,pxp:4,count:false},null);
+      if(ny.orn>=NY_TREE){ny.trees++;S.stars+=30;setTimeout(()=>{flash();chime([523,659,784,1047,1319]);burst(innerWidth/2,innerHeight/3,['🌟','⭐','🎄','✨'],30,240);toast('🌟 Ёлка наряжена! Звезда зажглась: +30 ⭐')},700)}
+      else toast(['Верно! Новая игрушка на ёлке 🎄','Умница! Ещё один шарик ✨','Правильно! Ёлка всё наряднее 🎉'][Math.floor(Math.random()*3)])}
+    else toast('Верно! ✨');
+    save();closeModal();go('ny');const[x,y]=centerOf($('.nytree'));burst(x,y,['✨','❄️','⭐'],12,110)}
+  else{s.w++;if(!ny.wrong.includes(q.id))ny.wrong.push(q.id);save();replay(btn,'shake');
+    $('#modal').innerHTML=`<div style="font-size:40px">💧</div><h2 style="font-size:20px">Снежинка растаяла…</h2><p>Правильно: <b>${esc(q.a[0])}</b></p><p class="muted">${esc(q.e)}</p><p class="muted" style="font-size:12px">Этот вопрос вернётся чуть позже — попробуй ещё раз!</p><button class="btn" onclick="closeModal();go('ny')">Понятно</button>`}}
+function nyNewTree(){const ny=nyState();ny.orn=0;save();go('ny');toast('🎄 Новая ёлка ждёт игрушек!')}
+function nyQuestDone(err){const ny=nyState();if((ny.quests[today()]||{}).done)return;ny.quests[today()]={done:1,err};ny.gifts++;S.stars+=5;earn({cr:5,xp:10,pxp:10,count:false},null);
+  const ks=Object.keys(ny.quests).sort();while(ks.length>40)delete ny.quests[ks.shift()];save();flash();chime([523,659,784,1047]);burst(innerWidth/2,innerHeight/3,['🎁','⭐','💎','✨'],22,200);toast('🎁 Квест выполнен! +5 ⭐ +5 💎, подарок под ёлкой')}
+// --- квест: письмо с ошибками ---
+function nyLetter(){const L=NY_LETTERS[nyQuestKind().i],toks=[];L.split(' ').forEach(w=>{const m=w.match(/^\[([^|\]]+)\|([^\]]+)\](.*)$/);if(m)toks.push({w:m[1],r:m[2],p:m[3],err:m[1]!==m[2]});else toks.push({w,r:w,p:'',err:false})});window._nyl=toks;
+  modal(`<div style="font-size:40px">💌</div><h2 style="font-size:20px">Письмо Деду Морозу</h2><p class="muted" style="font-size:13px">Нажми на слова с ошибками. Ошибок: ${toks.filter(t=>t.err).length}</p><div class="nyletter">${toks.map((t,i)=>`<span class="wtok" data-i="${i}" onclick="this.classList.toggle('err')">${esc(t.w)}</span>${esc(t.p)}`).join(' ')}</div><button class="btn gold" style="margin-top:12px" onclick="nyLetterCheck()">Проверить</button>`)}
+function nyLetterCheck(){const toks=window._nyl,marked=new Set([...document.querySelectorAll('.nyletter .wtok.err')].map(e=>+e.dataset.i));
+  const need=toks.map((t,i)=>t.err?i:-1).filter(i=>i>=0),found=need.filter(i=>marked.has(i)),extra=[...marked].filter(i=>!toks[i].err);
+  document.querySelectorAll('.nyletter .wtok').forEach(e=>{const i=+e.dataset.i,t=toks[i];e.onclick=null;e.classList.remove('err');if(t.err)e.innerHTML=`<s>${esc(t.w)}</s> <b class="fix">${esc(t.r)}</b>`;e.classList.toggle('miss',t.err&&!marked.has(i));e.classList.toggle('found',t.err&&marked.has(i));e.classList.toggle('extra',extra.includes(i))});
+  const ok=found.length===need.length&&extra.length===0,b=$('#modal .btn.gold');
+  if(ok){b.outerHTML=`<p><b>Все ошибки найдены! Дед Мороз доволен 🎅</b></p><button class="btn" onclick="closeModal();nyQuestDone(0);go('ny')">Забрать подарок 🎁</button>`}
+  else b.outerHTML=`<p>Найдено ${found.length} из ${need.length}${extra.length?`, лишних отметок: ${extra.length}`:''}. Посмотри исправления и попробуй ещё раз!</p><button class="btn gold" onclick="nyLetter()">Ещё раз</button>`}
+// --- квест: разложи подарки ---
+let nySel=null;
+function nySort(){const st=NY_SORTS[nyQuestKind().i];window._nys={st,left:st.w.map((x,i)=>i).sort(()=>Math.random()-.5),put:{},err:0};nySel=null;nySortRender()}
+function nySortRender(){const{st,left,put}=window._nys;
+  modal(`<div style="font-size:36px">🎁</div><h2 style="font-size:19px">${esc(st.t)}</h2><p class="muted" style="font-size:13px">Нажми на подарок, потом — на мешок</p>
+  <div class="chips" style="justify-content:center;margin:10px 0">${left.map(i=>`<button class="chip ${nySel===i?'sel':''}" onclick="nySel=${i};nySortRender()">🎁 ${esc(st.w[i][0])}</button>`).join('')||'<b>Все подарки разложены! 🎉</b>'}</div>
+  <div class="nybags">${st.bags.map((b,k)=>`<div class="nybag" onclick="nyDrop(${k},this)"><b>🛍️ ${esc(b)}</b><div>${(put[k]||[]).map(i=>`<span>${esc(st.w[i][0])}</span>`).join('')}</div></div>`).join('')}</div>
+  ${left.length?'':`<button class="btn" style="margin-top:12px" onclick="closeModal();nyQuestDone(window._nys.err);go('ny')">Забрать подарок 🎁</button>`}`)}
+function nyDrop(k,el){const s=window._nys;if(nySel===null){toast('Сначала выбери подарок 🎁');return}
+  if(s.st.w[nySel][1]===k){(s.put[k]=s.put[k]||[]).push(nySel);s.left=s.left.filter(i=>i!==nySel);nySel=null;chime([784,988]);nySortRender()}
+  else{s.err++;replay(el,'shake');toast('Не тот мешок — подумай ещё 🤔')}}
+
 /* =================== НАВИГАЦИЯ =================== */
 let cur='home';
-const PAGES={home:renderHome,day:renderDay,study:renderStudy,shop:renderShop,hobby:renderHobby,rewards:renderRewards};
+const PAGES={home:renderHome,day:renderDay,study:renderStudy,shop:renderShop,hobby:renderHobby,rewards:renderRewards,ny:renderNY};
 function go(p){cur=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id===p));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));rerender();try{history.replaceState(null,'','#'+p)}catch(e){}}
 function rerender(){if(MAMA)return;tick();rollDay();checkUnlocks();renderTop();PAGES[cur]();checkBadges();save()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.p));
