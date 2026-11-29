@@ -353,18 +353,22 @@ const FOOD=[
   {e:'💊',nm:'Лекарство',ds:'Вылечить, если заболел',price:15,food:10,joy:10,med:true},
 ];
 const REWARDS=[
-  {id:'ps',e:'🎮',nm:'Вечер PlayStation',price:30},
-  {id:'cinema',e:'🍿',nm:'Кино',price:40},
-  {id:'kids',e:'🎠',nm:'Детский развлекательный центр',price:50},
-  {id:'skate',e:'⛸️',nm:'Каток',price:60},
-  {id:'aqua',e:'🌊',nm:'Аквапарк',price:80},
+  // 1 ⭐ = 1 000 рупий (цены — примерно как входной билет, ноябрь 2026)
+  {id:'ps',e:'🎮',nm:'Вечер PlayStation',price:100},
+  {id:'cinema',e:'🍿',nm:'Кино с попкорном',price:150},
+  {id:'skate',e:'⛸️',nm:'Каток',price:200},
+  {id:'kids',e:'🎠',nm:'Детский центр (Mai Main и т.п.)',price:250},
+  {id:'splash',e:'💦',nm:'Аквапарк Splash (Finns)',price:350},
+  {id:'aqua',e:'🌊',nm:'Аквапарк Waterbom',price:1300},
   {id:'padel',e:'🎾',nm:'Падл на выходных',price:0,neuro:5},
-  {id:'pm_small',e:'🧸',nm:'Маленькая игрушка Pop Mart',price:50,pm:1},
-  {id:'pm_plush',e:'🐰',nm:'Мягкая игрушка Pop Mart',price:100,pm:1},
+  {id:'pm_small',e:'🧸',nm:'Маленькая игрушка Pop Mart',price:179,pm:1},
+  {id:'pm_plush',e:'🐰',nm:'Большая игрушка Pop Mart',price:450,pm:1},
 ];
-// Pop Mart: маленькая фигурка — 50 ⭐, мягкая (400–450 тыс. рупий) — 100 ⭐. Цель — S.popGoal={nm,kind}
-const PM_KINDS={small:{id:'pm_small',nm:'Маленькая фигурка',e:'🧸',price:50},plush:{id:'pm_plush',nm:'Мягкая игрушка',e:'🐰',price:100}};
+// Pop Mart: маленькая — 179 ⭐ (179 тыс. рупий), большая — 450 ⭐ (450 тыс.). Цель — S.popGoal={nm,kind}
+const PM_KINDS={small:{id:'pm_small',nm:'Маленькая фигурка',e:'🧸',price:179},plush:{id:'pm_plush',nm:'Большая игрушка',e:'🐰',price:450}};
 const PM_IDEAS=['Labubu','Skullpanda','Crybaby','Hirono','Dimoo','Molly','Twinkle Twinkle','Zsiga'];
+const EXAM_SUBJ=['rus','lit','okr','eng','math'];
+const STAR_EXTRA=[['✍️','Диктант без ошибок',30],['📜','Выучила стих',50],['🏆','Пятёрка за контрольную',50],['🧹','Помогла по дому',20],['💪','Сделала сама, без напоминаний',20]];
 const BAG=['Портфель','Планшет','Тетрадь с переводчиком','Контейнер с обедом','Снэк'];
 // режим дня. at — когда начинается, by — до скольки успеть. cr — кристаллы
 const SCHED_WD=[
@@ -605,6 +609,7 @@ function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
   if(!S){let old=null;try{old=JSON.parse(localStorage.getItem('avgustina_world_v1'))}catch(e){}
     S=fresh();if(old&&old.started){['started','petType','petName','petStage','petXP','food','joy','crystals','stars','xp','girl','outfit','owned','unlockedPrincess','focusTotal','pin'].forEach(k=>{if(old[k]!==undefined)S[k]=old[k]})}}
   // миграция со старых версий
+  if(!S.priceV){const OLD={ps:30,cinema:40,kids:50,skate:60,aqua:80,pm_small:50,pm_plush:100};(S.pendR||[]).forEach(r=>{if(r.st==='wait'&&!r.price)r.price=OLD[r.id]||0});S.priceV=1}
   if(!S.prog||!S.progV){S.prog=initProg();S.progV=1;S.pendL=[];if(S.day)S.day.lessons=null}
   ['review','log'].forEach(k=>{if(!S[k])S[k]=k==='log'?[]:{}});if(!S.weak)S.weak=[];if(S.rot==null)S.rot=0;
   if(!S.schedWD.find(x=>x.id==='neuro')){const i=S.schedWD.findIndex(x=>x.id==='bagpack');S.schedWD.splice(i<0?S.schedWD.length:i,0,{id:'neuro',part:'d',at:'17:00',by:'19:00',e:'🎾',nm:'Нейро-мячики, 10 минут',cr:3})}
@@ -1141,8 +1146,8 @@ function logPages(id,el){const b=S.books.find(x=>x.id===id),v=parseInt($('#bp_'+
   if(first)earn({xp:6,pxp:6,count:false},el);else{const[x,y]=centerOf(el);floatUp(x,y,'+'+read+' стр.');chime([880])}
   S.log.push({date:today(),act:'read',book:b.title,pages:read});save();
   if(b.total&&v>=b.total){finishBook(id,el);return}renderHobby()}
-function finishBook(id,el){const b=S.books.find(x=>x.id===id);if(b.total)b.page=b.total;b.st='done';b.end=today();save();
-  earn({xp:30,pxp:25,count:false},el);flash();burst(innerWidth/2,innerHeight/3,['📚','🏆','⭐','✨'],26,220);toast(`🏆 Книга «${b.title}» прочитана! Какая ты молодец, что дочитала!`);renderHobby()}
+function finishBook(id,el){const b=S.books.find(x=>x.id===id);if(b.total)b.page=b.total;b.st='done';b.end=today();S.pendB=S.pendB||[];if(!S.pendB.some(p=>p.id===id))S.pendB.push({id,title:b.title,date:today()});save();
+  earn({xp:30,pxp:25,count:false},el);flash();burst(innerWidth/2,innerHeight/3,['📚','🏆','⭐','✨'],26,220);toast(`🏆 Книга «${b.title}» прочитана! Мама подтвердит — и будет +100 ⭐`);renderHobby()}
 /* ---- нейро-мячики ---- */
 function hobbyNeuro(){const N=S.neuro||{},done=!!N[today()],wd=neuroDaysThisWeek(),run=S.neuroRun;
   const wk=weekKey(),days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((t,i)=>{const d=new Date(wk+'T12:00:00');d.setDate(d.getDate()+i);const ds=dstr(d);return`<div style="text-align:center"><div style="width:38px;height:38px;border-radius:50%;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font-size:18px;background:${N[ds]?'#5fd3ad':ds===today()?'#e9e0ff':'#f3eefc'};${ds===today()?'box-shadow:0 0 0 3px #b89cf5':''}">${N[ds]?'🎾':''}</div><span class="muted" style="font-size:12px">${t}</span></div>`}).join('');
@@ -1171,7 +1176,7 @@ function finishNeuro(el){S.neuroRun=null;S.neuro=S.neuro||{};if(S.neuro[today()]
 
 /* =================== НАГРАДЫ =================== */
 function renderRewards(){const el=$('#rewards'),wk=weekStats();
-  let h=`<div class="card" style="margin-top:8px;background:linear-gradient(135deg,#fff8e1,#ffe7a6)"><h3>⭐ Звёзды — на развлечения</h3><div style="font-weight:700;font-size:14px">Звёзды дают за уроки: урок проверен мамой — +5 ⭐, тест 95%+ — ещё +2 ⭐, урок с таймером — +1 ⭐, диктант без ошибок — +6 ⭐.<br>Бонус недели (все уроки + режим без пропусков) — <b>+20 ⭐</b>.</div></div>`;
+  let h=`<div class="card" style="margin-top:8px;background:linear-gradient(135deg,#fff8e1,#ffe7a6)"><h3>⭐ Звёзды — на развлечения</h3><div style="font-weight:700;font-size:14px">1 ⭐ = 1 000 рупий. <b>Сдала экзамен — +100 ⭐. Дочитала книгу — +100 ⭐.</b><br>Урок проверен мамой — +5 ⭐ (тест 95%+ — ещё +2), урок с таймером — +1 ⭐, диктант без ошибок — +6 ⭐, бонус недели — +20 ⭐.<br>Ещё мама даёт звёзды за выученный стих (+50), пятёрку за контрольную (+50), помощь по дому (+20) и дела без напоминаний (+20).</div></div>`;
   h+=`<div class="card"><h3>📅 Эта неделя</h3><div class="kpis"><div class="kpi"><b>${wk.lessons}/${wk.total}</b><span>уроков сдано</span></div><div class="kpi"><b>${wk.avg??'—'}${wk.avg!=null?'%':''}</b><span>средний тест</span></div><div class="kpi"><b>${wk.ontime}/${wk.sched}</b><span>дел режима вовремя</span></div><div class="kpi"><b>${wk.focus}</b><span>уроков с таймером</span></div></div></div>`;
   h+=popMartCard();
   REWARDS.filter(r=>!r.pm).forEach(r=>{const p=S.pendR.find(x=>x.id===r.id&&x.st==='wait');h+=`<div class="rew"><span class="e">${r.e}</span><span class="tx">${r.nm}<small>${p?'Ждёт подтверждения мамы':r.neuro?`Нейро-мячики ${neuroDaysThisWeek()}/5 дней на этой неделе`:r.price+' ⭐'}</small></span>${p?'<span class="tag wait">⏳</span>':`<button class="btn small gold" onclick="buyReward('${r.id}',this)">Хочу!</button>`}</div>`});
@@ -1181,7 +1186,7 @@ function renderRewards(){const el=$('#rewards'),wk=weekStats();
   el.innerHTML=h}
 function popMartCard(){const g=S.popGoal,mine=S.pendR.filter(r=>r.pm&&r.st==='ok');
   const wait=S.pendR.find(r=>r.pm&&r.st==='wait');
-  let h=`<div class="card" style="background:linear-gradient(135deg,#ffe9f3,#f3e8ff)"><h3>🎁 Копилка Pop Mart</h3><div class="muted" style="font-weight:700;font-size:13px;margin-bottom:8px">Маленькая фигурка — <b>50 ⭐</b>, мягкая игрушка — <b>100 ⭐</b>. Выбери, о чём мечтаешь, и копи звёзды!</div>`;
+  let h=`<div class="card" style="background:linear-gradient(135deg,#ffe9f3,#f3e8ff)"><h3>🎁 Копилка Pop Mart</h3><div class="muted" style="font-weight:700;font-size:13px;margin-bottom:8px">Маленькая фигурка — <b>179 ⭐</b>, большая игрушка — <b>450 ⭐</b>. Выбери, о чём мечтаешь, и копи звёзды!</div>`;
   if(wait){const K=REWARDS.find(x=>x.id===wait.id);h+=`<div class="rew"><span class="e">${K.e}</span><span class="tx">${esc(wait.toy||K.nm)}<small>Ждёт подтверждения мамы</small></span><span class="tag wait">⏳</span></div>`}
   else if(g){const K=PM_KINDS[g.kind],pct=Math.min(100,Math.round(S.stars/K.price*100)),ok=S.stars>=K.price;
     h+=`<div class="rew"><span class="e">${K.e}</span><span class="tx">${esc(g.nm)}<small>${K.nm} · ${Math.min(S.stars,K.price)} из ${K.price} ⭐${ok?' — хватает!':' · осталось '+(K.price-S.stars)+' ⭐'}</small><div class="bar" style="max-width:none;height:12px;margin-top:6px"><i style="width:${pct}%;background:linear-gradient(90deg,#ff9ec7,#b98cff)"></i></div></span>${ok?`<button class="btn small gold" onclick="buyPop(this)">Хочу!</button>`:''}</div>
@@ -1199,11 +1204,11 @@ function setPop(){const nm=($('#pmname').value||'').trim();if(!nm){toast('Нап
   S.popGoal={nm,kind:pmKind};save();closeModal();toast(`🎁 Цель: ${esc(nm)} — ${PM_KINDS[pmKind].price} ⭐`);go('rewards')}
 function buyPop(el){const g=S.popGoal;if(!g)return;const K=PM_KINDS[g.kind];
   if(S.stars<K.price){toast(`Нужно ${K.price} ⭐, у тебя ${S.stars}`);replay(el,'shake');return}
-  S.stars-=K.price;S.pendR.push({id:K.id,st:'wait',date:today(),toy:g.nm,pm:1});S.popGoal=null;save();renderTop();const[x,y]=centerOf(el);burst(x,y,['⭐','🧸','✨'],18,140);chime([523,659,784,1047]);toast('📨 Мама получила заявку на '+esc(g.nm)+'!');renderRewards()}
+  S.stars-=K.price;S.pendR.push({id:K.id,st:'wait',date:today(),toy:g.nm,pm:1,price:K.price});S.popGoal=null;save();renderTop();const[x,y]=centerOf(el);burst(x,y,['⭐','🧸','✨'],18,140);chime([523,659,784,1047]);toast('📨 Мама получила заявку на '+esc(g.nm)+'!');renderRewards()}
 function buyReward(id,el){const r=REWARDS.find(x=>x.id===id);
   if(r.neuro){if(neuroDaysThisWeek()<r.neuro){toast(`Падл откроется после ${r.neuro} дней нейро-мячиков. Сейчас: ${neuroDaysThisWeek()}`);replay(el,'shake');return}if(S.pendR.find(x=>x.id==='padel'&&x.date>=weekKey())){toast('Падл на этой неделе уже заказан 🎾');return}}
   if(S.stars<r.price){toast(`Нужно ${r.price} ⭐, у тебя ${S.stars}. Делай уроки!`);replay(el,'shake');return}
-  S.stars-=r.price;S.pendR.push({id,st:'wait',date:today()});save();renderTop();const[x,y]=centerOf(el);burst(x,y,['⭐','🎉','✨'],16,130);chime([523,659,784,1047]);toast('📨 Заявка отправлена маме!');renderRewards()}
+  S.stars-=r.price;S.pendR.push({id,st:'wait',date:today(),price:r.price});save();renderTop();const[x,y]=centerOf(el);burst(x,y,['⭐','🎉','✨'],16,130);chime([523,659,784,1047]);toast('📨 Заявка отправлена маме!');renderRewards()}
 function weekStats(){const now=new Date(),mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));mon.setHours(0,0,0,0);
   const L=schedFor(S.day.date);
   const days=[...S.history.filter(h=>new Date(h.date+'T12:00:00')>=mon),{date:S.day.date,done:S.day.done,sched:L.length,ontime:L.filter(it=>S.day.r[it.id]&&!S.day.r[it.id].late).length,miss:0,lessons:S.day.did.length,total:S.day.lessons.length,focus:S.day.focus,tests:S.day.tests}];
@@ -1227,9 +1232,14 @@ function renderParent(){const wk=weekStats();
     (S.pendD||[]).forEach(p=>{const ds=((S.dict||{})[p.wk]||{})[p.tp];if(!ds)return;const id=p.wk+p.tp;const words=(ds.items||[]).join(' ').split(/\s+/).map(w=>w.replace(/[.,!?«»:;—]/g,'')).filter(Boolean);
       h+=`<div class="prow" style="display:block"><b>${p.tp==='w'?'📝 Словарный':'📜 Текстовый'} · ${p.date}</b><img class="photo-big" src="${ds.photo}"><div class="muted" style="font-size:12px;margin:6px 0">Нажми на слова, где ошибка:</div><div id="dw_${id}">${words.map(w=>`<span class="wtok" onclick="this.classList.toggle('err')">${esc(w)}</span>`).join('')}</div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn small" onclick="act({t:'appD',wk:'${p.wk}',tp:'${p.tp}',errs:[...document.querySelectorAll('#dw_${id} .err')].map(e=>e.textContent)})">✓ Принять</button><button class="btn small ghost" onclick="act({t:'retD',wk:'${p.wk}',tp:'${p.tp}'})">↩︎ Переписать</button></div></div>`});
+    h+=`</div><div class="card"><h3>📚 Прочитанные книги (${(S.pendB||[]).length})</h3>`;if(!(S.pendB||[]).length)h+=`<div class="muted">Пока нечего подтверждать</div>`;
+    (S.pendB||[]).forEach(p=>{h+=`<div class="prow"><span class="tx">📖 ${esc(p.title)}<small>дочитала ${p.date}</small></span><button class="btn small" onclick="act({t:'appB',id:'${p.id}'})">✓ +100 ⭐</button><button class="btn small ghost" onclick="act({t:'noB',id:'${p.id}'})">Ещё не дочитала</button></div>`});
+    const ex=(S.exams||[]).slice(-5).reverse();
+    h+=`</div><div class="card"><h3>🎓 Экзамен сдан — +100 ⭐</h3><div class="muted" style="font-size:13px">Нажми предмет, по которому она сдала экзамен.</div><div class="chips">${EXAM_SUBJ.filter(s=>SUBJ[s]).map(s=>`<button class="chip" onclick="if(this.dataset.ok){act({t:'exam',s:'${s}'});renderParent()}else{this.dataset.ok=1;this.textContent='Точно? ${SUBJ[s].nm} ✓';}">${SUBJ[s].e} ${SUBJ[s].nm}</button>`).join('')}</div>${ex.length?`<div class="muted" style="font-size:12px;margin-top:6px">Уже отмечено: ${ex.map(e=>SUBJ[e.s].nm+' ('+e.date+')').join(', ')}</div>`:''}`;
+    h+=`</div><div class="card"><h3>⭐ Звёзды за другое</h3><div class="chips">${STAR_EXTRA.map(([e,nm,n])=>`<button class="chip" onclick="act({t:'stars',n:${n},why:'${nm}'});renderParent()">${e} ${nm} +${n}</button>`).join('')}</div><div style="display:flex;gap:8px;margin-top:8px"><input class="namein" id="xsWhy" style="font-size:16px;flex:2;margin:0" maxlength="40" placeholder="За что"><input class="namein" id="xsN" type="number" style="font-size:16px;flex:1;margin:0" placeholder="⭐"><button class="btn small gold" onclick="const n=+$('#xsN').value;if(n>0){act({t:'stars',n,why:($('#xsWhy').value||'').trim()});renderParent()}">Дать</button></div>${(S.starLog||[]).length?`<div class="muted" style="font-size:12px;margin-top:6px">Последние: ${S.starLog.slice(-4).reverse().map(x=>esc(x.why||'бонус')+' +'+x.n).join(', ')}</div>`:''}`;
     h+=`</div><div class="card"><h3>🎡 Заявки на награды</h3>`;const pr=S.pendR.map((r,k)=>({...r,k})).filter(r=>r.st==='wait');if(!pr.length)h+=`<div class="muted">Нет заявок</div>`;
     pr.forEach(r=>{const R=REWARDS.find(x=>x.id===r.id);h+=`<div class="prow"><span class="tx">${R.e} ${r.toy?esc(r.toy)+' · ':''}${R.nm}<small>${r.date}</small></span><button class="btn small" onclick="act({t:'okR',id:'${r.id}',date:'${r.date}'})">Подтвердить</button><button class="btn small ghost" onclick="act({t:'noR',id:'${r.id}',date:'${r.date}'})">Отказать</button></div>`});
-    h+=`</div><div class="card"><h3>🧸 Pop Mart — купили без заявки</h3><div class="muted" style="font-size:13px">Звёзд сейчас: ${S.stars} ⭐. Нажми, если игрушку уже купили, — звёзды спишутся.${S.popGoal?` Цель сейчас: ${esc(S.popGoal.nm)}.`:''}</div><input class="namein" id="pmBought" style="font-size:16px" maxlength="40" placeholder="Какая игрушка (можно не писать)"><div class="chips"><button class="chip" onclick="act({t:'spendPM',kind:'small',toy:($('#pmBought').value||'').trim()})">🧸 Маленькая куплена −50 ⭐</button><button class="chip" onclick="act({t:'spendPM',kind:'plush',toy:($('#pmBought').value||'').trim()})">🐰 Мягкая куплена −100 ⭐</button></div></div>`;
+    h+=`</div><div class="card"><h3>🧸 Pop Mart — купили без заявки</h3><div class="muted" style="font-size:13px">Звёзд сейчас: ${S.stars} ⭐. Нажми, если игрушку уже купили, — звёзды спишутся.${S.popGoal?` Цель сейчас: ${esc(S.popGoal.nm)}.`:''}</div><input class="namein" id="pmBought" style="font-size:16px" maxlength="40" placeholder="Какая игрушка (можно не писать)"><div class="chips"><button class="chip" onclick="act({t:'spendPM',kind:'small',toy:($('#pmBought').value||'').trim()})">🧸 Маленькая куплена −179 ⭐</button><button class="chip" onclick="act({t:'spendPM',kind:'plush',toy:($('#pmBought').value||'').trim()})">🐰 Большая куплена −450 ⭐</button></div></div>`;
     h+=`<div class="card"><h3>📚 Уроки сегодня</h3>${S.day.lessons.length?S.day.lessons.map(k=>{const{s,n}=LP(k),x=lget(k);return`<div class="prow"><span class="tx">${SUBJ[s].e} ${ltitle(s,n)}<small>${SUBJ[s].nm}, урок ${n}${(S.day.carry||[]).includes(k)?' · долг':''}</small></span><span class="tag ${isDoneSt(x)?'ok':''}">${!x?'не начат':x.st==='done'?'принят':x.st==='review'?'сдан':'шаг '+((x.step||0)+1)+' из '+STEPS.length}</span></div>`}).join(''):'<div class="muted">Сегодня уроков нет</div>'}</div>`;
     h+=`<div class="card"><h3>🗒️ Что сделала и повторила</h3>${S.log.slice(-12).reverse().map(e=>{if(e.act==='dict')return`<div class="prow"><span class="tx">✍️ ${e.tp==='w'?'Словарный':'Текстовый'} диктант<small>${e.date}</small></span></div>`;if(e.act==='neuro')return`<div class="prow"><span class="tx">🎾 Нейро-мячики<small>${e.date}</small></span></div>`;if(e.act==='read')return`<div class="prow"><span class="tx">📖 ${esc(e.book)}: ${e.pages} стр.<small>${e.date}</small></span></div>`;if(!e.k)return'';if(e.act==='review')return`<div class="prow"><span class="tx">🧠 Повторение: ${e.score}/3<small>${e.date}${e.wrong.length?' · ошибки: '+e.wrong.map(k=>{const{s,n}=LP(k);return SUBJ[s].nm.split(' ')[0]+' '+n}).join(', '):''}</small></span></div>`;const{s,n}=LP(e.k);return`<div class="prow"><span class="tx">✅ ${ltitle(s,n)}<small>${e.date} · ${SUBJ[s].nm}, урок ${n} · тест ${e.test}%</small></span></div>`}).join('')||'<div class="muted">Пока пусто</div>'}
       ${S.weak.length?`<div style="margin-top:8px"><b>Темы, где были ошибки:</b> ${S.weak.map(k=>{const{s,n}=LP(k);return SUBJ[s].e+' '+ltitle(s,n)}).join('; ')}</div>`:''}</div>`;
@@ -1419,9 +1429,13 @@ function applyCmd(c){
   if(c.t==='appL'){const i=S.pendL.findIndex(p=>p.k===c.k);if(i<0)return;const p=S.pendL.splice(i,1)[0];const x=lget(p.k);if(x)x.st='done';S.stars+=5+(p.test>=95?2:0);if(!MAMA){chime([523,659,784,1047]);toast(`⭐ Мама приняла урок! +${5+(p.test>=95?2:0)}`)}}
   else if(c.t==='retL'){const i=S.pendL.findIndex(p=>p.k===c.k);if(i<0)return;const p=S.pendL.splice(i,1)[0];const x=lget(p.k);if(x){x.st='returned';x.step=2;x.photos={}}if(!S.day.lessons.includes(p.k))S.day.lessons.push(p.k)}
   else if(c.t==='okR'){const r=S.pendR.find(r=>r.id===c.id&&r.date===c.date&&r.st==='wait');if(r)r.st='ok'}
-  else if(c.t==='noR'){const r=S.pendR.find(r=>r.id===c.id&&r.date===c.date&&r.st==='wait');if(r){r.st='no';S.stars+=REWARDS.find(x=>x.id===r.id).price}}
+  else if(c.t==='noR'){const r=S.pendR.find(r=>r.id===c.id&&r.date===c.date&&r.st==='wait');if(r){r.st='no';S.stars+=r.price||REWARDS.find(x=>x.id===r.id).price}}
   else if(c.t==='appAll'){let n=0,st=0;for(const p of S.pendL.splice(0)){const x=lget(p.k);if(x)x.st='done';const add=5+(p.test>=95?2:0);S.stars+=add;st+=add;n++}if(!MAMA&&n){chime([523,659,784,1047]);toast(`⭐ Мама проверила все уроки! +${st}`)}}
   else if(c.t==='spendPM'){const K=PM_KINDS[c.kind];if(!K)return;S.stars=Math.max(0,S.stars-K.price);S.pendR.push({id:K.id,st:'ok',date:today(),toy:c.toy||'',pm:1});if(S.popGoal&&S.popGoal.kind===c.kind&&(!c.toy||c.toy.toLowerCase()===S.popGoal.nm.toLowerCase()))S.popGoal=null;if(!MAMA)toast(`🧸 Мама отметила покупку Pop Mart: −${K.price} ⭐`)}
+  else if(c.t==='appB'){S.pendB=S.pendB||[];const i=S.pendB.findIndex(p=>p.id===c.id);if(i<0)return;const p=S.pendB.splice(i,1)[0];S.stars+=100;S.booksPaid=(S.booksPaid||0)+1;if(!MAMA){chime([523,659,784,1047]);toast(`📚 Мама подтвердила книгу «${p.title}»! +100 ⭐`)}}
+  else if(c.t==='noB'){S.pendB=(S.pendB||[]).filter(p=>p.id!==c.id);const b=(S.books||[]).find(x=>x.id===c.id);if(b){b.st='reading';delete b.end}}
+  else if(c.t==='exam'){if(!SUBJ[c.s])return;S.exams=S.exams||[];S.exams.push({s:c.s,date:c.date||today()});S.stars+=100;if(!MAMA){chime([523,659,784,1047,1319]);toast(`🎓 Экзамен по предмету «${SUBJ[c.s].nm}» сдан! +100 ⭐`);setTimeout(()=>burst(innerWidth/2,innerHeight/3,['🎓','⭐','🏆','✨'],30,240),300)}}
+  else if(c.t==='stars'){const n=Math.max(1,Math.min(1000,+c.n||0));S.stars+=n;S.starLog=S.starLog||[];S.starLog.push({n,why:c.why||'',date:today()});if(S.starLog.length>50)S.starLog.shift();if(!MAMA){chime([523,659,784,1047]);toast(`⭐ Мама: ${c.why||'молодец'}! +${n}`)}}
   else if(c.t==='bonus'){S.stars+=20;if(!MAMA)toast('⭐ Бонус недели от мамы: +20!')}
   else if(c.t==='rejRoom'){const rc=(S.roomChecks||{})[c.d];if(!rc||rc.st!=='ok')return;rc.st='rejected';S.crystals=Math.max(0,S.crystals-5);const b=S.mess.length;addMess(['toy','book','paper','candy','stain']);addMess(['sock','shirt']);S.newMess=S.mess.length-b}
   else if(c.t==='appD'){const ds=(S.dict||{})[c.wk];if(!ds||!ds[c.tp]||ds[c.tp].st!=='review')return;const e=c.errs||[];ds[c.tp].st='done';ds[c.tp].errs=e;S.pendD=(S.pendD||[]).filter(p=>!(p.wk===c.wk&&p.tp===c.tp));
