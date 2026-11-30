@@ -631,7 +631,7 @@ const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>dstr(new Date());
 const tmin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60};
-function fresh(){return{v:2,started:false,petType:null,petName:'Искра',petStage:0,petXP:0,food:80,joy:75,sick:false,lastTick:Date.now(),missed:0,rescue:0,
+function fresh(){return{v:2,cmdLast:+(localStorage.getItem('kids_cmdlast')||0),started:false,petType:null,petName:'Искра',petStage:0,petXP:0,food:80,joy:75,sick:false,lastTick:Date.now(),missed:0,rescue:0,
   crystals:15,stars:0,xp:0,girl:0,outfit:null,owned:[],room:'attic',rooms:['attic'],mess:['sock','toy','paper','shirt','peel'],
   pets:0,petsDay:'',day:null,history:[],pendL:[],pendR:[],pin:'1234',
   prog:initProg(),rot:0,review:{},weak:[],log:[],focus:null,focusTotal:0,unlockedPrincess:false,brk:null,diary:{},
@@ -1296,7 +1296,7 @@ function renderParent(){const wk=weekStats();
       <button class="chip" onclick="S.missed=3;S.rescue=0;save();closeModal()">Убежал в лес</button>
       <button class="chip" onclick="S.unlockedPrincess=true;save();toast('👑 Платье принцессы открыто')">Открыть платье принцессы</button>
       <button class="chip" onclick="S.girl=0;S.outfit=null;S.room='attic';save();closeModal()">Снова растрёпка на чердаке</button>
-      <button class="chip" style="background:#ffe0e6" onclick="if(this.dataset.c){localStorage.removeItem(KEY);localStorage.removeItem('avgustina_world_v1');location.reload()}else{this.dataset.c=1;this.textContent='Точно? Нажми ещё раз'}">Сбросить всё</button></div></div>
+      <button class="chip" style="background:#ffe0e6" onclick="resetAll()">Сбросить всё</button></div></div>
       <div class="card"><h3>🔑 PIN</h3><input class="namein" style="font-size:16px" maxlength="4" inputmode="numeric" placeholder="Новый PIN из 4 цифр" onchange="if(/^\\d{4}$/.test(this.value)){S.pin=this.value;save();toast('PIN изменён')}"></div>`;
   }
   h+=`</div>${MAMA?`<div class="muted" style="margin:8px 0">Данные с iPad: ${S.updated?new Date(S.updated).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—'}</div><button class="btn" onclick="mamaLoad()">Обновить ↻</button>`:'<button class="btn" onclick="closeModal()">Готово</button>'}`;$('#modal').innerHTML=h}
@@ -1480,7 +1480,17 @@ function applyCmd(c){
 async function aiRoomCheck(ph){if(!SYNC||!SYNC.key)return null;try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),45000);
   const r=await fetch(API+'/check-room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:SYNC.key,photos:ph}),signal:ctl.signal});if(!r.ok)return null;return await r.json()}catch(e){return null}}
 function syncCard(){return`<div class="card"><h3>🔗 Связь с сервером</h3><div class="muted">${SYNC&&SYNC.key?`Подключено ✓ ${S.syncOk?'· последняя отправка '+new Date(S.syncOk).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):''}`:'Не подключено. Введи семейный код с сервера — и мама будет видеть всё со своего телефона.'}</div>
-  <input class="namein" id="skey" style="font-size:16px" placeholder="Семейный код" value="${SYNC&&SYNC.key||''}"><button class="btn" onclick="setSync()">Подключить</button></div>`}
+  <input class="namein" id="skey" style="font-size:16px" placeholder="Семейный код" value="${SYNC&&SYNC.key||''}"><button class="btn" onclick="setSync()">Подключить</button>
+  ${SYNC&&SYNC.key?`<button class="btn ghost" style="margin-top:8px" onclick="showBackups()">♻️ Восстановить из копии</button>`:''}</div>`}
+async function showBackups(){try{const r=await fetch(`${API}/backups?key=${encodeURIComponent(SYNC.key)}`);if(!r.ok)throw 0;const L=await r.json();
+  const rows=L.filter(b=>b.started).map(b=>{const t=new Date(b.ts*1000).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    const nm=b.id==='current'?'Сейчас на сервере':b.id.startsWith('reset:')?'⚠️ Перед сбросом':'Копия за день';
+    return`<div class="prow"><span class="tx">${nm} · ${t}<small>${esc(b.pet||'')} · ⭐ ${b.stars??0} · 💎 ${b.crystals??0} · опыт ${b.xp??0} · уроков ${b.lessons} · значков ${b.badges}</small></span><button class="btn small" onclick="restoreBackup('${b.id}',this)">Вернуть</button></div>`}).join('');
+  modal(`<h2>♻️ Резервные копии</h2><div class="left">${rows||'<div class="muted">Копий с прогрессом пока нет</div>'}</div><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">Закрыть</button>`)}catch(e){toast('⚠️ Нет связи с сервером')}}
+async function restoreBackup(id,el){if(!el.dataset.c){el.dataset.c=1;el.textContent='Точно?';return}
+  try{const r=await fetch(`${API}/backup?key=${encodeURIComponent(SYNC.key)}&id=${encodeURIComponent(id)}`);if(!r.ok)throw 0;const j=await r.json();if(!j.state||!j.state.started)throw 0;
+    localStorage.setItem(KEY,JSON.stringify(j.state));toast('✓ Всё вернулось!');setTimeout(()=>location.reload(),900)}catch(e){toast('⚠️ Не получилось загрузить копию')}}
+function resetAll(){modal(`<h2>Сбросить всё?</h2><p class="muted">Пропадут питомец, звёзды, кристаллы, уроки и значки. Чтобы сбросить, напиши слово СБРОС.</p><input class="namein" id="rst" placeholder="СБРОС"><button class="btn" style="background:#ff6b8a" onclick="if(($('#rst').value||'').trim().toUpperCase()==='СБРОС'){localStorage.setItem('kids_cmdlast',String(S.cmdLast||0));localStorage.removeItem(KEY);localStorage.removeItem('avgustina_world_v1');location.reload()}else toast('Не сброшено')">Сбросить</button><button class="btn ghost" style="margin-top:8px" onclick="closeModal()">Отмена</button>`)}
 async function setSync(){const k=$('#skey').value.trim();if(!k){localStorage.removeItem('kids_sync');location.reload();return}
   try{const r=await fetch(`${API}/ping?key=${encodeURIComponent(k)}`);if(!r.ok)throw 0;localStorage.setItem('kids_sync',JSON.stringify({key:k}));toast('✓ Подключено!');setTimeout(()=>location.reload(),800)}catch(e){toast('⚠️ Код не подошёл или нет связи с сервером')}}
 

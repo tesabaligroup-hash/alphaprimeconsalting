@@ -39,6 +39,7 @@ def db():
     c = sqlite3.connect(DB, check_same_thread=False)
     c.execute("create table if not exists kv(k text primary key, v text)")
     c.execute("create table if not exists cmd(id integer primary key autoincrement, cmd text, ts real)")
+    c.execute("create table if not exists snap(id text primary key, ts real, state text)")
     return c
 
 
@@ -198,10 +199,68 @@ async def put_state(req: Request):
     check_key(body.get("key"))
     st = body.get("state") or {}
     old = kv_get("state")
+    backup(old, st)
     kv_set("state", st)
     kv_set("updated", int(time.time() * 1000))
     threading.Thread(target=diff_notify, args=(old, st), daemon=True).start()
     return {"ok": True}
+
+
+# ---------------- Резервные копии ----------------
+KEEP_DAYS = 30
+
+
+def _xp(st):
+    return (st or {}).get("xp") or 0
+
+
+def backup(old, new):
+    """Перед тем как iPad перезапишет состояние: копия за день + отдельная копия, если прогресс «обнулился»."""
+    if not old or not old.get("started"):
+        return
+    now = time.time()
+    rows = [("day:" + date.today().isoformat(), now, old)]
+    lost = not (new or {}).get("started") or (_xp(old) >= 30 and _xp(new) < _xp(old) * 0.5)
+    if lost:  # сброс или другое устройство с пустым прогрессом — сохраняем «как было» отдельно
+        rows.append((f"reset:{int(now)}", now, old))
+        print(f"[backup] прогресс уменьшился: xp {_xp(old)} → {_xp(new)}, копия сохранена", flush=True)
+    with _lock, db() as c:
+        for i, ts, st in rows:
+            c.execute("insert or replace into snap(id,ts,state) values(?,?,?)", (i, ts, json.dumps(st, ensure_ascii=False)))
+        c.execute("delete from snap where ts<?", (now - KEEP_DAYS * 86400,))
+    if lost:
+        notify("⚠️ На iPad обнулился прогресс (сброс или новое устройство). Копия сохранена — "
+               f'восстановить: iPad → 🔒 → «Связь» → «Восстановить из копии».\n<a href="{URL}/#mama">Кабинет мамы</a>')
+
+
+def _brief(st):
+    st = st or {}
+    done = sum(1 for subj in (st.get("prog") or {}).values() for x in (subj or {}).values() if (x or {}).get("st") == "done")
+    return {"started": bool(st.get("started")), "pet": st.get("petName"), "petStage": st.get("petStage"),
+            "stars": st.get("stars"), "crystals": st.get("crystals"), "xp": st.get("xp"), "lessons": done,
+            "badges": len(st.get("badges") or [])}
+
+
+@app.get("/api/backups")
+def list_backups(key: str):
+    check_key(key)
+    with _lock, db() as c:
+        rows = c.execute("select id,ts,state from snap order by ts desc limit 60").fetchall()
+    out = [{"id": "current", "ts": (kv_get("updated") or 0) / 1000, **_brief(kv_get("state"))}]
+    out += [{"id": i, "ts": ts, **_brief(json.loads(x))} for i, ts, x in rows]
+    return out
+
+
+@app.get("/api/backup")
+def get_backup(key: str, id: str):
+    check_key(key)
+    if id == "current":
+        return {"state": kv_get("state")}
+    with _lock, db() as c:
+        r = c.execute("select state from snap where id=?", (id,)).fetchone()
+    if not r:
+        raise HTTPException(404, "нет такой копии")
+    return {"state": json.loads(r[0])}
 
 
 @app.get("/api/state")
