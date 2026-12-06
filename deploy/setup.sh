@@ -40,6 +40,14 @@ if [ "$write_env" = "yes" ]; then
     [ ${#ADMIN_PASSWORD} -ge 10 ] && break
     echo "Слишком короткий, попробуйте ещё раз."
   done
+  read -r -p "Ключ Anthropic API для ИИ (можно пусто): " ANTHROPIC_API_KEY
+  read -r -p "ID группы менеджеров (можно пусто — узнать: /chatid в группе): " MANAGERS_CHAT_ID
+  while true; do
+    read -r -s -p "Придумайте пароль для резервных копий и ЗАПИШИТЕ его (от 10 символов): " BACKUP_PASSWORD; echo
+    [ ${#BACKUP_PASSWORD} -ge 10 ] && break
+    echo "Слишком короткий, попробуйте ещё раз."
+  done
+  read -r -p "Ваш личный Telegram ID для копий (можно пусто — узнать: /chatid в личке с ботом): " BACKUP_CHAT_ID
   read -r -p "Telegram компании для связи, ник без @ (можно пусто): " COMPANY_TELEGRAM
   read -r -p "Instagram компании, ник без @ (можно пусто): " COMPANY_INSTAGRAM
 
@@ -59,12 +67,20 @@ COMPANY_WHATSAPP=6281519845777
 COMPANY_TELEGRAM=$COMPANY_TELEGRAM
 COMPANY_INSTAGRAM=$COMPANY_INSTAGRAM
 DEV_MODE=false
+ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY
+MANAGERS_CHAT_ID=$MANAGERS_CHAT_ID
+BACKUP_PASSWORD=$BACKUP_PASSWORD
+BACKUP_CHAT_ID=$BACKUP_CHAT_ID
 EOF
   chmod 600 .env
   echo "✓ Настройки сохранены в .env (доступ только у администратора сервера)"
 fi
 
-# 4. Запуск
+# 4. Резервная копия каждый день в 03:30 (база + .env + «Мир Августины» → ~/backups и в Telegram)
+( crontab -l 2>/dev/null | grep -v 'deploy/backup.sh' ; echo "30 3 * * * cd $PWD && bash deploy/backup.sh >> $HOME/backups.log 2>&1" ) | crontab -
+echo "✓ Ежедневная резервная копия включена (03:30)"
+
+# 5. Запуск
 echo "→ Собираю и запускаю приложение (первый раз 3–5 минут)…"
 docker compose up -d --build
 echo
@@ -76,6 +92,8 @@ echo "=== Готово ==="
 echo "Админка:      https://$DOMAIN/admin"
 echo "IP сервера:   $IP  (DNS-запись A «app» должна указывать сюда)"
 echo "Если сайт ещё не открывается — подождите, пока обновится DNS: сертификат HTTPS выпустится сам."
+echo
+echo "Сделать копию прямо сейчас:  bash ~/alphaprime/deploy/backup.sh"
 echo
 echo "Проверка полей Kommo (пришлите результат разработчику):"
 echo "   cd ~/alphaprime && docker compose exec api python -m app.kommo.inspect"

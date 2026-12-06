@@ -37,6 +37,7 @@ ink #1C1A16, gold #C9A24B, gold-ink #7A5C17, cream #FBF7EC; заголовки C
 - Почта (Яндекс 360, IMAP): `python -m app.mail_scan` — только чтение (MAIL_USER/MAIL_PASSWORD — пароль приложения).
 - В каталоге нет школьных и пенсионных KITAS (`in_catalog=False`).
 - Секреты только в `.env` на сервере, не в репозитории.
+- Резервные копии сервера (06.12.2026, после потери Droplet): `deploy/backup.sh` каждый день в 03:30 (cron из `deploy/setup.sh`) — pg_dump + .env + kids.db, шифрование BACKUP_PASSWORD (знает только Tesa), 14 дней в ~/backups + отправка в личку Tesa в Telegram (BACKUP_CHAT_ID). Восстановление: `bash deploy/restore.sh файл`. Плюс автобэкапы DigitalOcean.
 
 ## Проверка перед коммитом
 ```bash
