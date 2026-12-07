@@ -31,9 +31,17 @@ if [ "$write_env" = "yes" ]; then
   echo
   echo "Вставьте значения (в Web Console вставка — Ctrl+Shift+V или правая кнопка мыши)."
   read -r -p "Домен приложения [app.alpha-prime.group]: " DOMAIN; DOMAIN=${DOMAIN:-app.alpha-prime.group}
-  read -r -p "Токен бота от @BotFather: " BOT_TOKEN
-  read -r -p "Имя бота без @ (например AlphaPrimeBot): " BOT_USERNAME
-  read -r -p "Токен Kommo (долгосрочный): " KOMMO_TOKEN
+  while true; do
+    read -r -p "Токен бота от @BotFather: " BOT_TOKEN; BOT_TOKEN=$(echo "$BOT_TOKEN" | tr -d '[:space:]')
+    echo "$BOT_TOKEN" | grep -Eq '^[0-9]+:[A-Za-z0-9_-]{30,}$' && break
+    echo "Это не похоже на токен (вид 1234567890:AAH...) — вставьте ещё раз."
+  done
+  read -r -p "Имя бота без @ (например AlphaPrimeBot): " BOT_USERNAME; BOT_USERNAME=${BOT_USERNAME#@}
+  while true; do
+    read -r -p "Токен Kommo (долгосрочный): " KOMMO_TOKEN; KOMMO_TOKEN=$(echo "$KOMMO_TOKEN" | tr -d '[:space:]')
+    [ ${#KOMMO_TOKEN} -ge 50 ] && break
+    echo "Токен пустой или слишком короткий — вставьте ещё раз (правая кнопка мыши → Paste)."
+  done
   read -r -p "Адрес Kommo [https://baliprimeconsalting.kommo.com]: " KOMMO_BASE_URL; KOMMO_BASE_URL=${KOMMO_BASE_URL:-https://baliprimeconsalting.kommo.com}
   while true; do
     read -r -s -p "Придумайте пароль для админки (от 10 символов): " ADMIN_PASSWORD; echo
@@ -42,14 +50,20 @@ if [ "$write_env" = "yes" ]; then
   done
   read -r -p "Ключ Anthropic API для ИИ (можно пусто): " ANTHROPIC_API_KEY
   read -r -p "ID группы менеджеров (можно пусто — узнать: /chatid в группе): " MANAGERS_CHAT_ID
+  if [ -n "$MANAGERS_CHAT_ID" ] && ! echo "$MANAGERS_CHAT_ID" | grep -Eq '^-?[0-9]+$'; then
+    echo "Нужен номер (цифры) — оставляю пустым, впишем позже."; MANAGERS_CHAT_ID=""
+  fi
   while true; do
     read -r -s -p "Придумайте пароль для резервных копий и ЗАПИШИТЕ его (от 10 символов): " BACKUP_PASSWORD; echo
     [ ${#BACKUP_PASSWORD} -ge 10 ] && break
     echo "Слишком короткий, попробуйте ещё раз."
   done
   read -r -p "Ваш личный Telegram ID для копий (можно пусто — узнать: /chatid в личке с ботом): " BACKUP_CHAT_ID
-  read -r -p "Telegram компании для связи, ник без @ (можно пусто): " COMPANY_TELEGRAM
-  read -r -p "Instagram компании, ник без @ (можно пусто): " COMPANY_INSTAGRAM
+  if [ -n "$BACKUP_CHAT_ID" ] && ! echo "$BACKUP_CHAT_ID" | grep -Eq '^-?[0-9]+$'; then
+    echo "Нужен номер (цифры), а не @ник — оставляю пустым, впишем позже."; BACKUP_CHAT_ID=""
+  fi
+  read -r -p "Telegram компании для связи, ник без @ (можно пусто): " COMPANY_TELEGRAM; COMPANY_TELEGRAM=${COMPANY_TELEGRAM#@}
+  read -r -p "Instagram компании, ник без @ (можно пусто): " COMPANY_INSTAGRAM; COMPANY_INSTAGRAM=${COMPANY_INSTAGRAM#@}
 
   umask 077
   cat > .env <<EOF
@@ -77,7 +91,8 @@ EOF
 fi
 
 # 4. Резервная копия каждый день в 03:30 (база + .env + «Мир Августины» → ~/backups и в Telegram)
-( crontab -l 2>/dev/null | grep -v 'deploy/backup.sh' ; echo "30 3 * * * cd $PWD && bash deploy/backup.sh >> $HOME/backups.log 2>&1" ) | crontab -
+CRON_OLD=$(crontab -l 2>/dev/null | grep -v 'deploy/backup.sh' || true)
+printf '%s\n%s\n' "$CRON_OLD" "30 3 * * * cd $PWD && bash deploy/backup.sh >> $HOME/backups.log 2>&1" | sed '/^$/d' | crontab -
 echo "✓ Ежедневная резервная копия включена (03:30)"
 
 # 5. Запуск
