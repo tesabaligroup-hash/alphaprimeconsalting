@@ -156,6 +156,7 @@ def summary(st):
         "✍️ Диктанты: " + ", ".join(f"{'словарный' if t == 'w' else 'текстовый'} — {({'done': 'ошибок ' + str(len(v.get('errs', []))), 'review': 'ждёт проверки'}).get(v.get('st'), 'не написан')}" for t, v in (dicts or {"w": {}, "t": {}}).items()),
         f"🧹 Комната: убрана {rooms.count('ok')} раз, не убрана {rooms.count('fail') + rooms.count('rejected')}",
         f"📖 Прочитано страниц: <b>{pages}</b> · 🎾 мячики: <b>{neuro}/5</b> · 📔 дневник: {diary}",
+        f"💪 Растяжка: <b>{len([d for d in ((st.get('sport') or {}).get('stretch') or {}) if d >= mon])}/2</b> · 🏃‍♀️ кардио 30 мин: <b>{len([d for d in ((st.get('sport') or {}).get('cardio') or {}) if d >= mon])}</b>",
         f"💎 {st.get('crystals', 0)} · ⭐ {st.get('stars', 0)}",
     ]
     if weak:
