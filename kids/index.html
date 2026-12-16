@@ -267,6 +267,7 @@ textarea.diary:focus,.namein:focus{outline:none;border-color:var(--lav)}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
 .giftf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.giftf label{font-size:12px;font-weight:800;color:var(--deep)}.giftf .namein{font-size:16px;margin:4px 0 0;width:100%}
+.sportrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px dashed var(--lav2)}.sportrow:first-of-type{border-top:0}.sportrow span:first-child{font-weight:800;display:flex;flex-direction:column}.sportrow small{font-weight:600;color:var(--muted,#8a7fa8);font-size:12px}
 /* ёлочка знаний */
 .nysubj{margin:-2px 0 10px}.nysubj small{opacity:.7;font-size:11px}
 .nycat{position:absolute;bottom:3%;left:-12%;z-index:6;cursor:pointer;animation:catrun 26s linear infinite}
@@ -401,7 +402,8 @@ const REWARDS=[
 const PM_KINDS={small:{id:'pm_small',nm:'Маленькая фигурка',e:'🧸',price:179},plush:{id:'pm_plush',nm:'Большая игрушка',e:'🐰',price:450}};
 const PM_IDEAS=['Labubu','Skullpanda','Crybaby','Hirono','Dimoo','Molly','Twinkle Twinkle','Zsiga'];
 const EXAM_SUBJ=['rus','lit','okr','eng','math'];
-const STAR_EXTRA=[['✍️','Диктант без ошибок',30],['📜','Выучила стих',50],['🏆','Пятёрка за контрольную',50],['🧹','Помогла по дому',20],['💪','Сделала сама, без напоминаний',20]];
+// [эмодзи, за что, сколько, валюта: st — звёзды, cr — кристаллы (растят дракончика)]
+const STAR_EXTRA=[['✍️','Диктант без ошибок',30,'st'],['🏆','Пятёрка за контрольную',50,'st'],['📜','Выучила стих',25,'cr'],['🧹','Помогла по дому',20,'cr'],['💪','Сделала сама, без напоминаний',20,'cr']];
 const BAG=['Портфель','Планшет','Тетрадь с переводчиком','Контейнер с обедом','Снэк'];
 // режим дня. at — когда начинается, by — до скольки успеть. cr — кристаллы
 const SCHED_WD=[
@@ -414,6 +416,25 @@ const SCHED_WD=[
   {id:'change',part:'d',at:'15:00',by:'15:30',e:'👚',nm:'Переодеться, помыть контейнер',cr:2},
   {id:'neuro',part:'d',at:'17:00',by:'19:00',e:'🎾',nm:'Нейро-мячики, 10 минут',cr:3},
   {id:'bagpack',part:'e',at:'19:00',by:'20:00',e:'🎒',nm:'Собрать портфель на завтра',cr:4,sub:BAG},
+  {id:'laundry',part:'e',at:'19:00',by:'20:15',e:'🧺',nm:'Отнести вещи в стирку',cr:4,clean:'laundry'},
+  {id:'tidy',part:'e',at:'19:30',by:'20:30',e:'🧹',nm:'Убрать комнату',cr:6,clean:'tidy'},
+  {id:'shower',part:'e',at:'20:15',by:'20:45',e:'🛁',nm:'Душ и зубы',cr:3},
+  {id:'diary',part:'e',at:'20:30',by:'20:55',e:'📔',nm:'Мой дневник',cr:5,diary:true},
+  {id:'guard',part:'e',at:'20:45',by:'21:00',e:'🦷',nm:'Надеть капу',cr:3},
+  {id:'sleep',part:'e',at:'21:00',by:'21:10',e:'😴',nm:'Лечь спать',cr:3},
+];
+// каникулы, пн–пт: утро с 9:00 + учебные дела понемногу к 3-му триместру
+const SCHED_HOL=[
+  {id:'wake',part:'m',at:'09:00',by:'09:10',e:'⏰',nm:'Подъём',cr:2},
+  {id:'wash',part:'m',at:'09:00',by:'09:15',e:'🪥',nm:'Умыться и почистить зубы',cr:3},
+  {id:'dress',part:'m',at:'09:15',by:'09:30',e:'👕',nm:'Одеться, заправить кровать, порядок в комнате',cr:3},
+  {id:'down',part:'m',at:'09:30',by:'09:45',e:'🚶‍♀️',nm:'Спуститься вниз',cr:2},
+  {id:'breakfast',part:'m',at:'10:00',by:'10:30',e:'🥣',nm:'Завтрак',cr:2},
+  {id:'lesson',part:'d',at:'10:30',by:'13:00',e:'📚',nm:'1 урок к 3-му триместру',cr:5,st:5},
+  {id:'eng',part:'d',at:'11:00',by:'14:00',e:'🇬🇧',nm:'Задание английской школы',cr:5},
+  {id:'read',part:'d',at:'14:00',by:'18:00',e:'📖',nm:'Чтение 10–15 страниц',cr:4,read:10},
+  {id:'copy',part:'d',at:'14:00',by:'18:00',e:'✍️',nm:'Прописи — 1 страница',cr:3},
+  {id:'neuro',part:'d',at:'17:00',by:'19:00',e:'🎾',nm:'Нейро-мячики, 10 минут',cr:3},
   {id:'laundry',part:'e',at:'19:00',by:'20:15',e:'🧺',nm:'Отнести вещи в стирку',cr:4,clean:'laundry'},
   {id:'tidy',part:'e',at:'19:30',by:'20:30',e:'🧹',nm:'Убрать комнату',cr:6,clean:'tidy'},
   {id:'shower',part:'e',at:'20:15',by:'20:45',e:'🛁',nm:'Душ и зубы',cr:3},
@@ -654,6 +675,8 @@ function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
     [[S.schedWD,SCHED_WD],[S.schedWE,SCHED_WE]].forEach(([L,D])=>{if(!L.find(x=>x.id==='guard')){const i=L.findIndex(x=>x.id==='sleep');L.splice(i<0?L.length:i,0,JSON.parse(JSON.stringify(D.find(x=>x.id==='guard'))))}});
     const ch=S.schedWD.find(x=>x.id==='change');if(ch){ch.at='15:00';ch.by='15:30';ch.nm='Переодеться, помыть контейнер'}
     S.guardSince=today();S.guardMiss=0;S.schedV=3}
+  if(S.schedV<4){// 16.12.2026 — зимние каникулы
+    S.schedSchool=JSON.parse(JSON.stringify(S.schedWD));S.schedWD=JSON.parse(JSON.stringify(SCHED_HOL));S.schedMode='hol';S.schedV=4}
   const sw=S.schedWE.find(x=>x.id==='sleep');if(sw&&sw.at==='21:00'&&!S.sleepFix){sw.at='21:30';sw.by='22:00';S.sleepFix=1}
 }
 let mamaSchedT;
@@ -661,7 +684,7 @@ function save(){if(window.MAMA){clearTimeout(mamaSchedT);mamaSchedT=setTimeout((
 load();
 const isWeekend=d=>{const w=(d||new Date()).getDay();return w===0||w===6};
 function schedFor(dateStr){const d=new Date(dateStr+'T12:00:00'),wd=d.getDay();let L=isWeekend(d)?S.schedWE:S.schedWD;
-  if(wd===0&&!L.find(x=>x.id==='bagpack'))L=[...L,S.schedWD.find(x=>x.id==='bagpack')].sort((a,b)=>tmin(a.at)-tmin(b.at));
+  const bp=S.schedWD.find(x=>x.id==='bagpack');if(wd===0&&bp&&!L.find(x=>x.id==='bagpack'))L=[...L,bp].sort((a,b)=>tmin(a.at)-tmin(b.at));
   // отбой: пятница и суббота — до 22:00, воскресенье — в 21:00
   if(wd===5)L=L.map(x=>x.id==='sleep'?{...x,at:'21:30',by:'22:00'}:x);
   if(wd===0)L=L.map(x=>x.id==='sleep'?{...x,at:'21:00',by:'21:10'}:x);
@@ -785,12 +808,14 @@ function completeItem(id,el){
   if(it.sub){const sb=S.day.sub[id]||{};if(it.sub.some((s,i)=>!sb[i])){toast('Сначала отметь всё в списке 🎒');replay(el,'shake');return}}
   if(it.diary){openDiary(el);return}
   if(it.id==='tidy'){openRoomCheck();return}
+  if(it.read&&pagesToday()<it.read){htab='books';go('hobby');setTimeout(()=>toast(`📖 Отметь в книге прочитанные страницы — нужно ${it.read}–15, сегодня ${pagesToday()}`),300);return}
   if(it.id==='neuro'){htab='neuro';go('hobby');if(!S.neuroRun)setTimeout(()=>toast('Нажми «Начать тренировку» 🎾'),300);return}
   const late=nowMin()>tmin(it.by);
   S.day.r[id]={at:Date.now(),late};
   const cr=late?Math.max(1,Math.floor(it.cr/2)):it.cr;
-  earn({cr,xp:late?4:8,pxp:late?5:10,joy:late?1:4},el);
-  if(late)toast(`Сделано, но с опозданием ⏰ +${cr} 💎`);else toast(`⚡ Вовремя! +${cr} 💎`);
+  const st=it.st?(late?Math.ceil(it.st/2):it.st):0;
+  earn({cr,st,xp:late?4:8,pxp:late?5:10,joy:late?1:4},el);
+  if(late)toast(`Сделано, но с опозданием ⏰ +${cr} 💎${st?' +'+st+' ⭐':''}`);else toast(`⚡ Вовремя! +${cr} 💎${st?' +'+st+' ⭐':''}`);
   if(it.clean)doClean(it.clean);
   if(id==='guard'){const w=S.guardMiss||0;S.guardMiss=0;S.guardNews=0;setTimeout(()=>{toast(w?'Зубки дракончика снова белые! ✨🦷':'Капа надета — зубки сияют ✨');if(w>=3)say('Ух, свежее дыхание! Спасибо 💜')},1200)}
   checkAllDay(el);rerender();
@@ -885,7 +910,8 @@ function renderHome(){
      <svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#e9e0ff" stroke-width="5"/><circle cx="18" cy="18" r="15.5" fill="none" stroke="url(#gr)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${pct*97.4} 97.4" transform="rotate(-90 18 18)"/><defs><linearGradient id="gr"><stop offset="0" stop-color="#b89cf5"/><stop offset="1" stop-color="#6a48c9"/></linearGradient></defs><text x="18" y="21" text-anchor="middle" font-size="9" font-weight="900" fill="#6a48c9">${Math.round(pct*100)}%</text></svg>
      <div style="flex:1"><h3>Режим дня</h3><div class="muted">${pct>=1?'Всё выполнено! Ты супер 🌟':`${doneN} из ${L.length} дел`}</div></div><b style="font-size:24px">›</b>
    </div>
-   ${nySeason()?`<div class="card nyhome" onclick="go('ny')"><h3>🎄 Ёлочка знаний</h3><div class="muted">Наряжай ёлку и готовься к экзаменам: русский, литература, окружающий, математика! Игрушек: ${Math.min(nyState().orn,NY_TREE)}/${NY_TREE} · квест дня ${(nyState().quests[today()]||{}).done?'✅':'ждёт 🎁'}</div></div>`:''}
+   ${S.started?sportCard():''}
+   ${nySeason()?`<div class="card nyhome" onclick="go('ny')"><h3>🎄 Ёлочка знаний</h3><div class="muted">Наряжай ёлку, отвечая на снежные вопросы! Игрушек: ${Math.min(nyState().orn,NY_TREE)}/${NY_TREE} · квест дня ${(nyState().quests[today()]||{}).done?'✅':'ждёт 🎁'}</div></div>`:''}
    ${(S.books||[]).filter(b=>b.st==='reading').length?`<div class="card" onclick="htab='books';go('hobby')" style="cursor:pointer"><h3>📖 Читаю сейчас</h3><div class="muted">${S.books.filter(b=>b.st==='reading').map(b=>`${esc(b.title)}${b.total?` — ${Math.round(b.page/b.total*100)}%`:''}`).join(' · ')}</div></div>`:''}
    ${S.girl<4?`<div class="card" onclick="openShop('me')" style="background:linear-gradient(135deg,#fff,#fff6e0)"><h3>✨ Приведи себя в порядок</h3><div class="muted">Неделя 1: ${S.girl}/4. Следующее — ${CARE[S.girl].e} ${CARE[S.girl].nm} за ${CARE[S.girl].price} 💎</div></div>`:''}
    </div></div>`;
@@ -908,6 +934,7 @@ function say(t){const b=$('#bubble');if(!b)return;b.textContent=t;b.classList.ad
 function sayRandom(m){const {lateOne,cur}=currentItem();let l;
   if(m==='happy'&&lateOne)l=[`Ты опаздываешь! ${lateOne.e} ${lateOne.nm} ⏰`];
   else if(m==='happy'&&cur)l=[`Сейчас: ${cur.nm} ${cur.e} — ${leftTxt(cur)}!`];
+  else if(m==='happy'&&sportWeek().stretch<2&&new Date().getDay()>=3&&Math.random()<.3)l=['Напомни маме про растяжку! 🤸','Мы сходили на растяжку на этой неделе? 🤸','Давай потянемся с мамой! 🤸‍♀️'];
   else if(S.guardMiss>=3&&m!=='sleep'&&Math.random()<.6)l=PHRASES.stinky;
   else if(S.guardMiss>=1&&m!=='sleep'&&Math.random()<.5)l=PHRASES.yellow;
   else if(m==='happy'&&S.mess.length>=4&&Math.random()<.5)l=PHRASES.messy;
@@ -938,7 +965,7 @@ function renderDay(){
   const el=$('#day'),L=schedFor(S.day.date);let h='';
   if(petGone())h+=`<div class="card" style="background:#e6faf2;margin-top:8px"><h3>🗺️ Спасательный квест</h3><div style="font-weight:700">Сделай 3 любых дела, чтобы ${S.petName} вернулся: ${S.rescue}/3</div></div>`;
   const ok=req(L).filter(it=>S.day.r[it.id]&&!S.day.r[it.id].late).length,lt=L.filter(it=>S.day.r[it.id]&&S.day.r[it.id].late).length;
-  h+=`<div class="card" style="margin-top:8px;display:flex;gap:10px;align-items:center"><div style="flex:1"><h3 style="margin:0">🗓️ ${isWeekend()?'Выходной':'Учебный день'}</h3><div class="muted">⚡ вовремя ${ok} · ⏰ с опозданием ${lt} · всего ${req(L).length}</div></div><div class="muted" style="text-align:right">Вовремя — 💎 полностью<br>Опоздала — половина</div></div>`;
+  h+=`<div class="card" style="margin-top:8px;display:flex;gap:10px;align-items:center"><div style="flex:1"><h3 style="margin:0">🗓️ ${isWeekend()?'Выходной':S.schedMode==='hol'?'Каникулы':'Учебный день'}</h3><div class="muted">⚡ вовремя ${ok} · ⏰ с опозданием ${lt} · всего ${req(L).length}</div></div><div class="muted" style="text-align:right">Вовремя — 💎 полностью<br>Опоздала — половина</div></div>`;
   ['m','d','e'].forEach(p=>{const items=L.filter(it=>it.part===p);if(!items.length)return;
     h+=`<div class="part">${PARTS[p][0]}<small>${items[0].at}–${items[items.length-1].by}</small></div>`;
     items.forEach(it=>{const s=itemState(it),r=S.day.r[it.id];
@@ -954,7 +981,7 @@ function renderDay(){
       h+=`<div class="row ${s}" data-id="${it.id}"><span class="tm">${it.at}</span><span class="e">${it.e}</span><span class="tx">${it.nm}${sub}</span>${right}</div>`;
       if(it.sub&&!r&&(s==='cur'||s==='late'||s==='soon')){const sb=S.day.sub[it.id]||{};h+=`<div class="subs">${it.sub.map((x,i)=>`<button class="chip ${sb[i]?'done':''}" onclick="toggleSub('${it.id}',${i},this)">${x}</button>`).join('')}</div>`}
     });
-    if(p==='d'&&S.day.lessons.length)h+=`<div class="row" onclick="go('study')" style="cursor:pointer"><span class="tm">15:00</span><span class="e">📚</span><span class="tx">Уроки русской школы<small>${S.day.lessons.filter(k=>!isOpenK(k)).length} из ${S.day.lessons.length} сдано · за уроки — ⭐</small></span><b style="font-size:22px">›</b></div>`;
+    if(p==='d'&&S.day.lessons.length&&S.schedMode!=='hol')h+=`<div class="row" onclick="go('study')" style="cursor:pointer"><span class="tm">15:00</span><span class="e">📚</span><span class="tx">Уроки русской школы<small>${S.day.lessons.filter(k=>!isOpenK(k)).length} из ${S.day.lessons.length} сдано · за уроки — ⭐</small></span><b style="font-size:22px">›</b></div>`;
   });
   h+=`<div class="card" style="margin-top:14px"><div class="rule"><b>💎</b><span>Кристаллы — только за режим дня и порядок. На них — одежда, комнаты и вкусняшки для ${S.petName}.</span></div><div class="rule"><b>⭐</b><span>Звёзды — за уроки. На них — развлечения: аквапарк, кино, PlayStation.</span></div><div class="rule"><b>🌟</b><span>Весь режим дня выполнен — бонус +10 💎</span></div></div>`;
   el.innerHTML=h;
@@ -1028,7 +1055,7 @@ function submitTest(k,btn){const{s,n}=LP(k);const v=parseInt($(`#t_${s}_${n}`).v
   if(v>=80){l.step++;l.st='prog';earn({xp:20,pxp:30},btn);finishLesson(k,btn)}
   else{l.st='fix';earn({xp:3,count:false},btn);toast(`${v}% — ошибки помогают учиться! Разбери их и попробуй ещё раз 💪`)}
   renderStudy()}
-function finishLesson(k,btn){const{s,n}=LP(k),l=lget(k);l.st='review';if(!S.day.did.includes(k))S.day.did.push(k);
+function finishLesson(k,btn){setTimeout(autoLessonItem,500);const{s,n}=LP(k),l=lget(k);l.st='review';if(!S.day.did.includes(k))S.day.did.push(k);
   S.pendL.push({k,date:S.day.date,test:l.test,photos:l.photos||{}});S.log.push({date:today(),k,act:'done',test:l.test});if(S.log.length>200)S.log.shift();
   toast(`🎉 ${praise()} Урок сдан! Мама проверит → +5 ⭐`);setTimeout(startBreak,1200)}
 function startBreak(){S.focus={mode:'rest',dur:10*60e3,end:Date.now()+10*60e3};save();
@@ -1167,6 +1194,19 @@ function hobbyBooks(){const B=S.books||[],reading=B.filter(b=>b.st==='reading'),
   h+=`<div class="card muted" style="text-align:center">Читай, когда хочется 📖 Иногда за чтение приходят сюрпризы 🎁</div>`;
   return h}
 const esc=t=>String(t||'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+function autoLessonItem(){const it=schedFor(S.day.date).find(x=>x.id==='lesson');if(!it||S.day.r.lesson)return;const late=nowMin()>tmin(it.by);S.day.r.lesson={at:Date.now(),late};earn({cr:late?Math.ceil(it.cr/2):it.cr,st:late?Math.ceil((it.st||0)/2):(it.st||0),xp:8,pxp:10},null);setTimeout(()=>toast('📚 Урок дня засчитан в режиме дня!'),1800);checkAllDay();save()}
+function autoReadItem(){const it=schedFor(S.day.date).find(x=>x.read);if(!it||S.day.r[it.id]||pagesToday()<it.read)return;S.day.r[it.id]={at:Date.now(),late:nowMin()>tmin(it.by)};earn({cr:it.cr,xp:5,pxp:5},null);toast(`📖 Чтение засчитано! ${pagesToday()} стр. · +${it.cr} 💎`);checkAllDay();save()}
+function monday(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toISOString().slice(0,10)}
+function sportWeek(){const sp=S.sport||{},m=monday();return{stretch:Object.keys(sp.stretch||{}).filter(d=>d>=m).length,cardio:Object.keys(sp.cardio||{}).filter(d=>d>=m).length}}
+function sportDone(k,el){S.sport=S.sport||{};const L=S.sport[k]=S.sport[k]||{};if(L[today()]){toast('Сегодня уже отмечено ✅');return}
+  if(!el.dataset.c){el.dataset.c=1;el.textContent=k==='cardio'?'Точно 30 минут?':'Точно сходили?';return}
+  L[today()]=1;const cr=k==='cardio'?10:15;earn({cr,xp:10,pxp:15,joy:6,count:false},el);
+  toast(k==='cardio'?`🏃‍♀️ 30 минут кардио! +${cr} 💎 — ${S.petName||'дракончик'} становится сильнее`:`🤸 Растяжка с мамой! +${cr} 💎`);
+  const w=sportWeek();if(k==='stretch'&&w.stretch===2)setTimeout(()=>toast('🏅 2 растяжки за неделю — цель выполнена!'),1500);save();rerender()}
+function sportCard(){const w=sportWeek(),sp=S.sport||{},t=today(),st=(sp.stretch||{})[t],ca=(sp.cardio||{})[t];
+  return`<div class="card"><h3>💪 Спорт</h3><div class="sportrow"><span>🤸 Растяжка с мамой<small>${w.stretch}/2 на этой неделе${w.stretch<2?' · напомни маме!':' ✅'}</small></span>${st?'<span class="tag ok">✅ сегодня</span>':`<button class="btn small gold" onclick="sportDone('stretch',this)">Сходили · +15 💎</button>`}</div>
+  <div class="sportrow"><span>🏃‍♀️ Кардио на дорожке 30 минут<small>${w.cardio?'на этой неделе: '+w.cardio:'дракончик любит, когда ты бегаешь'}</small></span>${ca?'<span class="tag ok">✅ сегодня</span>':`<button class="btn small gold" onclick="sportDone('cardio',this)">Сделала · +10 💎</button>`}</div></div>`}
+function pagesToday(){return(S.books||[]).reduce((a,b)=>a+((b.log||{})[today()]||0),0)}
 function lastRead(b){const ds=Object.keys(b.log||{}).filter(d=>b.log[d]>0).sort();if(!ds.length)return'';const d=ds[ds.length-1];if(d===today())return'сегодня';const n=Math.round((new Date(today())-new Date(d))/864e5);return n===1?'вчера':n+' дн. назад'}
 function weekPages(){const wk=weekKey();return(S.books||[]).reduce((a,b)=>a+Object.entries(b.log||{}).filter(([d])=>d>=wk).reduce((x,[,p])=>x+p,0),0)}
 function addBook(){modal(`<h2>📚 Новая книга</h2><div class="left"><b>Название</b><input class="namein" id="bt" style="font-size:17px" placeholder="Например: Гарри Поттер"><b>Автор (если знаешь)</b><input class="namein" id="ba" style="font-size:16px"><b>Сколько страниц в книге</b><input class="namein" id="bn" type="number" style="font-size:16px" placeholder="можно не заполнять"></div>
@@ -1176,7 +1216,7 @@ function saveBook(st){const t=$('#bt').value.trim();if(!t){toast('Напиши �
 function startBook(id){const b=S.books.find(x=>x.id===id);b.st='reading';b.start=today();save();renderHobby();toast('📖 Начинаем читать!')}
 function logPages(id,el){const b=S.books.find(x=>x.id===id),v=parseInt($('#bp_'+id).value);if(isNaN(v)||v<=b.page){toast('Напиши страницу, до которой дочитала');return}
   if(b.total&&v>b.total){toast(`В книге всего ${b.total} стр.`);return}
-  const read=v-b.page;b.page=v;b.log=b.log||{};const first=!Object.values(S.books).some(x=>(x.log||{})[today()]>0);b.log[today()]=(b.log[today()]||0)+read;
+  const read=v-b.page;b.page=v;b.log=b.log||{};setTimeout(autoReadItem,400);const first=!Object.values(S.books).some(x=>(x.log||{})[today()]>0);b.log[today()]=(b.log[today()]||0)+read;
   if(first)earn({xp:6,pxp:6,count:false},el);else{const[x,y]=centerOf(el);floatUp(x,y,'+'+read+' стр.');chime([880])}
   S.log.push({date:today(),act:'read',book:b.title,pages:read});save();
   if(b.total&&v>=b.total){finishBook(id,el);return}renderHobby()}
@@ -1210,7 +1250,7 @@ function finishNeuro(el){S.neuroRun=null;S.neuro=S.neuro||{};if(S.neuro[today()]
 
 /* =================== НАГРАДЫ =================== */
 function renderRewards(){const el=$('#rewards'),wk=weekStats();
-  let h=`<div class="card" style="margin-top:8px;background:linear-gradient(135deg,#fff8e1,#ffe7a6)"><h3>⭐ Звёзды — на развлечения</h3><div style="font-weight:700;font-size:14px">1 ⭐ = 1 000 рупий. <b>Сдала экзамен — +100 ⭐. Дочитала книгу — +100 ⭐.</b><br>Урок проверен мамой — +5 ⭐ (тест 95%+ — ещё +2), урок с таймером — +1 ⭐, диктант без ошибок — +6 ⭐, бонус недели — +20 ⭐.<br>Ещё мама даёт звёзды за выученный стих (+50), пятёрку за контрольную (+50), помощь по дому (+20) и дела без напоминаний (+20).</div></div>`;
+  let h=`<div class="card" style="margin-top:8px;background:linear-gradient(135deg,#fff8e1,#ffe7a6)"><h3>⭐ Звёзды — на развлечения</h3><div style="font-weight:700;font-size:14px">1 ⭐ = 1 000 рупий. <b>Сдала экзамен — +100 ⭐. Дочитала книгу — +100 ⭐.</b><br>Урок проверен мамой — +5 ⭐ (тест 95%+ — ещё +2), урок с таймером — +1 ⭐, диктант без ошибок — +6 ⭐, бонус недели — +20 ⭐.<br>Ещё мама даёт ⭐ за пятёрку за контрольную (+50) и диктант без ошибок (+30).<br><b>💎 Кристаллы (растят дракончика):</b> выученный стих +25, помощь по дому +20, сделала сама без напоминаний +20, растяжка с мамой +15, кардио 30 минут +10.</div></div>`;
   h+=`<div class="card"><h3>📅 Эта неделя</h3><div class="kpis"><div class="kpi"><b>${wk.lessons}/${wk.total}</b><span>уроков сдано</span></div><div class="kpi"><b>${wk.avg??'—'}${wk.avg!=null?'%':''}</b><span>средний тест</span></div><div class="kpi"><b>${wk.ontime}/${wk.sched}</b><span>дел режима вовремя</span></div><div class="kpi"><b>${wk.focus}</b><span>уроков с таймером</span></div></div></div>`;
   h+=popMartCard();
   REWARDS.filter(r=>!r.pm).forEach(r=>{const p=S.pendR.find(x=>x.id===r.id&&x.st==='wait');h+=`<div class="rew"><span class="e">${r.e}</span><span class="tx">${r.nm}<small>${p?'Ждёт подтверждения мамы':r.neuro?`Нейро-мячики ${neuroDaysThisWeek()}/5 дней на этой неделе`:r.price+' ⭐'}</small></span>${p?'<span class="tag wait">⏳</span>':`<button class="btn small gold" onclick="buyReward('${r.id}',this)">Хочу!</button>`}</div>`});
@@ -1269,13 +1309,15 @@ function renderParent(){const wk=weekStats();
     h+=`</div><div class="card"><h3>📚 Прочитанные книги (${(S.pendB||[]).length})</h3>`;if(!(S.pendB||[]).length)h+=`<div class="muted">Пока нечего подтверждать</div>`;
     (S.pendB||[]).forEach(p=>{h+=`<div class="prow"><span class="tx">📖 ${esc(p.title)}<small>дочитала ${p.date}</small></span><button class="btn small" onclick="act({t:'appB',id:'${p.id}'})">✓ +100 ⭐</button><button class="btn small ghost" onclick="act({t:'noB',id:'${p.id}'})">Ещё не дочитала</button></div>`});
     const ex=(S.exams||[]).slice(-5).reverse();
-    h+=`</div><div class="card"><h3>🎓 Экзамен сдан — +100 ⭐</h3><div class="muted" style="font-size:13px">Нажми предмет, по которому она сдала экзамен.</div><div class="chips">${EXAM_SUBJ.filter(s=>SUBJ[s]).map(s=>`<button class="chip" onclick="if(this.dataset.ok){act({t:'exam',s:'${s}'});renderParent()}else{this.dataset.ok=1;this.textContent='Точно? ${SUBJ[s].nm} ✓';}">${SUBJ[s].e} ${SUBJ[s].nm}</button>`).join('')}</div>${ex.length?`<div class="muted" style="font-size:12px;margin-top:6px">Уже отмечено: ${ex.map(e=>SUBJ[e.s].nm+' ('+e.date+')').join(', ')}</div>`:''}${S.ny?`<div class="muted" style="font-size:12px;margin-top:6px">🎄 Ёлочка знаний — повторено тем:<br>${Object.entries(NY_SUBJ).map(([k,v])=>{const t=nyTopics(k);return`${v.e} ${v.nm}: ${t.ok} из ${t.total}${t.weak.length?' · путается: '+t.weak.slice(0,3).map(l=>ltitle(k,+l)).join('; '):''}`}).join('<br>')}</div>`:''}`;
+    h+=`</div><div class="card"><h3>🎓 Экзамен сдан — +100 ⭐</h3><div class="muted" style="font-size:13px">Нажми предмет, по которому она сдала экзамен.</div><div class="chips">${EXAM_SUBJ.filter(s=>SUBJ[s]).map(s=>`<button class="chip" onclick="if(this.dataset.ok){act({t:'exam',s:'${s}'});renderParent()}else{this.dataset.ok=1;this.textContent='Точно? ${SUBJ[s].nm} ✓';}">${SUBJ[s].e} ${SUBJ[s].nm}</button>`).join('')}</div>${ex.length?`<div class="muted" style="font-size:12px;margin-top:6px">Уже отмечено: ${ex.map(e=>SUBJ[e.s].nm+' ('+e.date+')').join(', ')}</div>`:''}`;
+    const spw=sportWeek();h+=`</div><div class="card"><h3>📅 Расписание будней: ${S.schedMode==='school'?'🎒 учёба':'🎄 каникулы'}</h3><div class="muted" style="font-size:13px">${S.schedMode==='school'?'Подъём 7:30, школа, портфель.':'Подъём 9:00, урок, английский, чтение 10–15 стр., прописи, мячики.'}</div><button class="btn small" style="margin-top:8px" onclick="act({t:'mode',m:'${S.schedMode==='school'?'hol':'school'}'});renderParent()">Переключить на ${S.schedMode==='school'?'каникулы':'учёбу'}</button>
+     <div class="muted" style="font-size:13px;margin-top:10px">🤸 Растяжка на этой неделе: <b>${spw.stretch}/2</b> · 🏃‍♀️ кардио: <b>${spw.cardio}</b></div>`;
     h+=`</div><div class="card" style="background:linear-gradient(135deg,#fff4d6,#f3e8ff)"><h3>🎁 Вернуть прогресс</h3><div class="muted" style="font-size:13px">Сейчас у неё: ⭐ ${S.stars} · 💎 ${S.crystals} · опыт ${S.xp} · ${S.petName||'питомец'} — ${S.petStage?PET_STAGES[S.petStage].n:'ещё яйцо'}. Впиши, сколько добавить, — придёт одним подарком.</div>
      <div class="giftf"><label>⭐ Звёзды<input id="gSt" type="number" class="namein" placeholder="0"></label><label>💎 Кристаллы<input id="gCr" type="number" class="namein" placeholder="0"></label><label>✨ Опыт героини<input id="gXp" type="number" class="namein" placeholder="0"></label>
      <label>🐉 Дракончик сразу<select id="gPs" class="namein"><option value="0">как сейчас</option>${PET_STAGES.slice(2).map((x,i)=>`<option value="${i+2}">${x.n}</option>`).join('')}</select></label></div>
      <label style="display:flex;gap:8px;align-items:center;margin:8px 0;font-weight:700"><input type="checkbox" id="gGirl"> Героиня сразу ухоженная (без растрёпки, гардероб открыт)</label>
      <button class="btn gold" onclick="const g={t:'gift',st:+$('#gSt').value||0,cr:+$('#gCr').value||0,xp:+$('#gXp').value||0,ps:+$('#gPs').value||0,girl:$('#gGirl').checked?1:0};if(!g.st&&!g.cr&&!g.xp&&!g.ps&&!g.girl){toast('Впиши, что подарить');return}if(!this.dataset.c){this.dataset.c=1;this.textContent='Точно отправить?';return}act(g);toast('🎁 Подарок отправлен — придёт на iPad в течение минуты');renderParent()">🎁 Отправить подарок</button>`;
-    h+=`</div><div class="card"><h3>⭐ Звёзды за другое</h3><div class="muted" style="font-size:13px">Сейчас у неё ${S.stars} ⭐. Впиши «за что» и число — «Дать» или «Списать».</div><div class="chips">${STAR_EXTRA.map(([e,nm,n])=>`<button class="chip" onclick="act({t:'stars',n:${n},why:'${nm}'});renderParent()">${e} ${nm} +${n}</button>`).join('')}</div><div style="display:flex;gap:8px;margin-top:8px"><input class="namein" id="xsWhy" style="font-size:16px;flex:2;margin:0" maxlength="40" placeholder="За что"><input class="namein" id="xsN" type="number" style="font-size:16px;flex:1;margin:0" placeholder="⭐"><button class="btn small gold" onclick="const n=+$('#xsN').value;if(n>0){act({t:'stars',n,why:($('#xsWhy').value||'').trim()});renderParent()}">Дать</button><button class="btn small ghost" onclick="const n=+$('#xsN').value;if(n>0){act({t:'stars',n:-n,why:($('#xsWhy').value||'').trim()||'Покупка'});renderParent()}">Списать</button></div>${(S.starLog||[]).length?`<div class="muted" style="font-size:12px;margin-top:6px">Последние: ${S.starLog.slice(-4).reverse().map(x=>esc(x.why||'бонус')+' '+(x.n>0?'+':'')+x.n).join(', ')}</div>`:''}`;
+    h+=`</div><div class="card"><h3>⭐💎 Награды за другое</h3><div class="muted" style="font-size:13px">Сейчас у неё ${S.stars} ⭐ и ${S.crystals} 💎. Кристаллы растят дракончика. Своя сумма ниже — в звёздах.</div><div class="chips">${STAR_EXTRA.map(([e,nm,n,c])=>`<button class="chip" onclick="act({t:'${c==='cr'?'gems':'stars'}',n:${n},why:'${nm}'});renderParent()">${e} ${nm} +${n} ${c==='cr'?'💎':'⭐'}</button>`).join('')}</div><div style="display:flex;gap:8px;margin-top:8px"><input class="namein" id="xsWhy" style="font-size:16px;flex:2;margin:0" maxlength="40" placeholder="За что"><input class="namein" id="xsN" type="number" style="font-size:16px;flex:1;margin:0" placeholder="⭐"><button class="btn small gold" onclick="const n=+$('#xsN').value;if(n>0){act({t:'stars',n,why:($('#xsWhy').value||'').trim()});renderParent()}">Дать</button><button class="btn small ghost" onclick="const n=+$('#xsN').value;if(n>0){act({t:'stars',n:-n,why:($('#xsWhy').value||'').trim()||'Покупка'});renderParent()}">Списать</button></div>${(S.starLog||[]).length?`<div class="muted" style="font-size:12px;margin-top:6px">Последние: ${S.starLog.slice(-4).reverse().map(x=>esc(x.why||'бонус')+' '+(x.n>0?'+':'')+x.n).join(', ')}</div>`:''}`;
     h+=`</div><div class="card"><h3>🎡 Заявки на награды</h3>`;const pr=S.pendR.map((r,k)=>({...r,k})).filter(r=>r.st==='wait');if(!pr.length)h+=`<div class="muted">Нет заявок</div>`;
     pr.forEach(r=>{const R=REWARDS.find(x=>x.id===r.id);h+=`<div class="prow"><span class="tx">${R.e} ${r.toy?esc(r.toy)+' · ':''}${R.nm}<small>${r.date}</small></span><button class="btn small" onclick="act({t:'okR',id:'${r.id}',date:'${r.date}'})">Подтвердить</button><button class="btn small ghost" onclick="act({t:'noR',id:'${r.id}',date:'${r.date}'})">Отказать</button></div>`});
     h+=`</div><div class="card"><h3>🧸 Pop Mart — купили без заявки</h3><div class="muted" style="font-size:13px">Звёзд сейчас: ${S.stars} ⭐. Нажми, если игрушку уже купили, — звёзды спишутся.${S.popGoal?` Цель сейчас: ${esc(S.popGoal.nm)}.`:''}</div><input class="namein" id="pmBought" style="font-size:16px" maxlength="40" placeholder="Какая игрушка (можно не писать)"><div class="chips"><button class="chip" onclick="act({t:'spendPM',kind:'small',toy:($('#pmBought').value||'').trim()})">🧸 Маленькая куплена −179 ⭐</button><button class="chip" onclick="act({t:'spendPM',kind:'plush',toy:($('#pmBought').value||'').trim()})">🐰 Большая куплена −450 ⭐</button></div></div>`;
@@ -1474,6 +1516,8 @@ function applyCmd(c){
   else if(c.t==='appB'){S.pendB=S.pendB||[];const i=S.pendB.findIndex(p=>p.id===c.id);if(i<0)return;const p=S.pendB.splice(i,1)[0];S.stars+=100;S.booksPaid=(S.booksPaid||0)+1;if(!MAMA){chime([523,659,784,1047]);toast(`📚 Мама подтвердила книгу «${p.title}»! +100 ⭐`)}}
   else if(c.t==='noB'){S.pendB=(S.pendB||[]).filter(p=>p.id!==c.id);const b=(S.books||[]).find(x=>x.id===c.id);if(b){b.st='reading';delete b.end}}
   else if(c.t==='exam'){if(!SUBJ[c.s])return;S.exams=S.exams||[];S.exams.push({s:c.s,date:c.date||today()});S.stars+=100;if(!MAMA){chime([523,659,784,1047,1319]);toast(`🎓 Экзамен по предмету «${SUBJ[c.s].nm}» сдан! +100 ⭐`);setTimeout(()=>burst(innerWidth/2,innerHeight/3,['🎓','⭐','🏆','✨'],30,240),300)}}
+  else if(c.t==='gems'){const n=Math.max(1,Math.min(500,Math.round(+c.n||0)));S.crystals+=n;S.starLog=S.starLog||[];S.starLog.push({n,why:(c.why||'')+' 💎',date:today()});if(S.starLog.length>50)S.starLog.shift();if(!MAMA){chime([523,659,784,1047]);toast(`💎 Мама: ${c.why||'молодец'}! +${n} кристаллов`);if(S.petStage)addPetXP(Math.round(n/2))}}
+  else if(c.t==='mode'){if(c.m==='school'&&S.schedMode!=='school'){S.schedHol=S.schedWD;S.schedWD=S.schedSchool||JSON.parse(JSON.stringify(SCHED_WD));S.schedMode='school'}else if(c.m==='hol'&&S.schedMode!=='hol'){S.schedSchool=S.schedWD;S.schedWD=S.schedHol||JSON.parse(JSON.stringify(SCHED_HOL));S.schedMode='hol'}if(!MAMA){toast(S.schedMode==='hol'?'🎄 Каникулы! Новое расписание':'🎒 Снова учёба — школьное расписание');if(typeof rerender==='function')rerender()}}
   else if(c.t==='stars'){const n=Math.max(-5000,Math.min(1000,Math.round(+c.n||0)));if(!n)return;S.stars=Math.max(0,S.stars+n);S.starLog=S.starLog||[];S.starLog.push({n,why:c.why||'',date:today()});if(S.starLog.length>50)S.starLog.shift();if(!MAMA){if(n>0){chime([523,659,784,1047]);toast(`⭐ Мама: ${c.why||'молодец'}! +${n}`)}else toast(`🛍️ ${c.why||'Покупка'}: ${n} ⭐`)}}
   else if(c.t==='gift'){const st=Math.max(0,+c.st||0),cr=Math.max(0,+c.cr||0),xp=Math.max(0,+c.xp||0),ps=Math.min(5,Math.max(0,+c.ps||0));
     S.stars+=st;S.crystals+=cr;S.xp+=xp;let grew=false;
@@ -1743,8 +1787,7 @@ function renderNY(){const ny=nyState(),el=$('#ny');if(ny.day!==today()){ny.day=t
    :`<button class="btn nybig" onclick="nyAsk()">❄️ Снежный вопрос · ${SJ.e} ${SJ.nm} <small>${ny.dayN<NY_DAY_CAP?`игрушек сегодня ${ny.dayN}/${NY_DAY_CAP}`:'игрушки на сегодня кончились — можно тренироваться'}</small></button>`;
   h+=`<div class="card nycard"><h3>${qk.t==='letter'?'🎅 Квест дня: письмо Деду Морозу':'🎁 Квест дня: разложи подарки'}</h3><div class="muted">${qk.t==='letter'?'Найди в письме все ошибки — Дед Мороз очень просил!':NY_SORTS[qk.i].t}</div>
    ${qd&&qd.done?`<div class="tag ok" style="margin-top:8px">✅ Выполнен! Подарок под ёлкой</div>`:`<button class="btn small gold" style="margin-top:10px" onclick="${qk.t==='letter'?'nyLetter()':'nySort()'}">Начать · +5 ⭐</button>`}</div>`;
-  h+=`<div class="card nycard"><h3>${SJ.e} Готовлюсь к экзамену: ${SJ.nm.toLowerCase()}</h3><div class="bar" style="max-width:none;height:12px;margin-top:6px"><i style="width:${Math.round(tp.ok/tp.total*100)}%"></i></div><div class="muted" style="margin-top:6px">Повторено тем: <b>${tp.ok} из ${tp.total}</b>${tp.weak.length?`<br>Повторить ещё: ${tp.weak.slice(0,4).map(l=>ltitle(sj,+l)).join('; ')}`:''}</div></div>
-   <div class="muted" style="font-size:12px;text-align:center">Каждый верный ответ — игрушка на ёлку. Наряди всю ёлку — зажжётся звезда и +30 ⭐</div>`;
+  h+=`<div class="muted" style="font-size:12px;text-align:center">Каждый верный ответ — игрушка на ёлку. Наряди всю ёлку — зажжётся звезда и +30 ⭐</div>`;
   el.innerHTML=h;if(nyJust){nyJust=false;chime([784,988,1175])}}
 function catHTML(){return`<div class="nycat" onclick="catTap(event,this)"><span>🐈</span></div>`}
 function catTap(e,el){e.stopPropagation();const sp=el.querySelector('span');replay(sp,'catjump');const[x,y]=centerOf(el);burst(x,y-20,['💛','🧡','✨','🐾'],10,90);chime([1319,1568]);if(typeof say==='function'&&$('#bubble'))say(['Мяу! 🐾','Мур-мур 😺','Поймай меня! 🐈','Мяу! С Новым годом!'][Math.floor(Math.random()*4)])}
