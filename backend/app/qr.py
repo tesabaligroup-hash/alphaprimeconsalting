@@ -21,7 +21,7 @@ def _center(d: ImageDraw.ImageDraw, y: int, text: str, font: ImageFont.FreeTypeF
 
 
 def partner_qr_png(link: str, word: str, channel: str) -> bytes:
-    """PNG 1200×1560: логотип, QR (≈1000 px — чётко печатается до A4), «Я от СЛОВО», мессенджер."""
+    """PNG 1200×1560: логотип, QR (≈1000 px — чётко печатается до A4), «Мой промокод: СЛОВО», мессенджер."""
     W, H = 1200, 1560
     img = Image.new("RGB", (W, H), "white")
     d = ImageDraw.Draw(img)
@@ -38,11 +38,12 @@ def partner_qr_png(link: str, word: str, channel: str) -> bytes:
     code = qr.make_image(fill_color=INK, back_color="white").convert("RGB").resize((960, 960), Image.NEAREST)
     img.paste(code, ((W - 960) // 2, 230))
 
-    _center(d, 1215, f"Я от {word}", _font("Manrope-ExtraBold.ttf", 84), INK, W)
+    _center(d, 1196, "Мой промокод:", _font("Manrope-SemiBold.ttf", 40), MUTED, W)
+    _center(d, 1246, word, _font("Manrope-ExtraBold.ttf", 76), INK, W)
     hint = ("Наведите камеру — откроется Direct Alpha Prime в Instagram" if channel == "ig"
             else f"Наведите камеру — откроется {CHANNELS.get(channel, channel)} менеджеров Alpha Prime")
-    _center(d, 1335, hint, _font("Manrope-SemiBold.ttf", 32), GOLD_INK, W)
-    _center(d, 1395, "Напишите эти слова в Direct" if channel == "ig" else "или напишите нам эти слова в любой мессенджер", _font("Manrope-SemiBold.ttf", 28), MUTED, W)
+    _center(d, 1372, hint, _font("Manrope-SemiBold.ttf", 32), GOLD_INK, W)
+    _center(d, 1428, "Напишите промокод в Direct" if channel == "ig" else "или напишите промокод в любой мессенджер", _font("Manrope-SemiBold.ttf", 28), MUTED, W)
     d.rectangle([0, H - 14, W, H], fill=GOLD)
 
     buf = BytesIO()

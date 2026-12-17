@@ -126,7 +126,7 @@ function Codeword({ onSaved, onCancel, first }: { onSaved: (word?: string) => vo
         <button className="btn" style={{ flex: 1 }} disabled={!allOk || busy} onClick={save}>Закрепить слово за мной</button>
         {onCancel && <button className="btn gold-line" style={{ minHeight: 48 }} onClick={onCancel}>Отмена</button>}
       </div>
-      <span className="small">Друг пишет нам «Я от {w || "ВАШЕГО СЛОВА"}» в любой мессенджер — и закрепляется за вами. Слово остаётся за вами навсегда, удалить или сменить его можно только через менеджера.</span>
+      <span className="small">Друг пишет нам «Промокод {w || "ВАШЕ СЛОВО"}» в любой мессенджер — и закрепляется за вами. Слово остаётся за вами навсегда, удалить или сменить его можно только через менеджера.</span>
     </section>
   );
 }
@@ -150,7 +150,7 @@ function Channels({ c }: { c: Codeword }) {
 
   const copy = async (text: string, what: string) => toast((await copyText(text)) ? `${what} скопировано` : "Не удалось скопировать");
   const send = () => {
-    const msg = `Рекомендую Alpha Prime — визы, KITAS и компании на Бали. Напиши им «${links.text}», получишь скидку.`;
+    const msg = `Рекомендую Alpha Prime — визы, KITAS и компании на Бали. Напиши им «${links.text}» — получишь специальные условия.`;
     if (ch === "tg") openExternal(`https://t.me/share/url?url=${encodeURIComponent(links.tg)}&text=${encodeURIComponent(msg)}`);
     else if (ch === "wa") openExternal(`https://wa.me/?text=${encodeURIComponent(`${msg}\n${links.wa}`)}`);
     else copy(msg, "Текст");

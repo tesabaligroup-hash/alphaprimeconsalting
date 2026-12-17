@@ -83,7 +83,7 @@ def test_partner_dashboard(client):
     assert names["Maria K."]["status"] == "in_work" and names["Maria K."]["amount"] == 1_000_000
     assert names["@olga_bali"]["status"] == "awaiting_payment"
     assert d["balance"]["to_payout"] == 1_000_000
-    assert d["links"]["tg"].startswith("https://t.me/alpha_prime_id?text=") and d["links"]["tg"].endswith("ANNABALI")
+    assert d["links"]["tg"].startswith("https://t.me/alpha_prime_id?text=") and d["links"]["tg"].count("ANNABALI") == 1
     assert d["links"]["wa"].startswith("https://wa.me/6281519845777?text=") and "bot" not in d["links"]
     assert any(r["status"] == "pending" for r in d["referrals"])
     # партнёр не видит услуги и цены
@@ -104,7 +104,7 @@ def test_several_codewords_and_qr_download(client):
     words = {w["word"]: w for w in d["codewords"]}
     assert set(words) == {"ANNABALI", "TOPGYM"}
     assert words["ANNABALI"]["main"] and not words["TOPGYM"]["main"] and words["TOPGYM"]["label"] == "Top Gym"
-    assert words["TOPGYM"]["links"]["tg"].endswith("TOPGYM") and "?text=" in words["TOPGYM"]["links"]["tg"] and "TOPGYM" in words["TOPGYM"]["links"]["wa"]
+    assert words["TOPGYM"]["links"]["tg"].count("TOPGYM") == 1 and "?text=" in words["TOPGYM"]["links"]["tg"] and "TOPGYM" in words["TOPGYM"]["links"]["wa"]
     assert d["partner"]["codeword"] == "ANNABALI"  # основное слово не меняется
     # слово занято для других партнёров
     init = sign_init_data({"auth_date": "9999999999", "user": {"id": 889, "first_name": "Гоша"}}, "123:TEST")

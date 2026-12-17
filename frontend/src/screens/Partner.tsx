@@ -39,7 +39,7 @@ function Join() {
         <section className="section" style={{ gap: 10, fontSize: 14, lineHeight: 1.5 }}>
           <h2 className="h2">Как это работает</h2>
           <div className="legend"><i style={{ background: "#C9A24B" }} /><span>Придумайте своё кодовое слово и получите личную ссылку и QR-код.</span></div>
-          <div className="legend"><i style={{ background: "#C9A24B" }} /><span>Друг пишет нам «Я от вашего слова» или приходит по ссылке — и закрепляется за вами.</span></div>
+          <div className="legend"><i style={{ background: "#C9A24B" }} /><span>Друг пишет нам «Промокод ваше слово» или приходит по ссылке — и закрепляется за вами.</span></div>
           <div className="legend"><i style={{ background: "#C9A24B" }} /><span>Когда друг оплатит услугу и мы её полностью выполним (виза или KITAS готовы), вознаграждение станет доступно к выплате. Выплаты — 10 и 25 числа.</span></div>
           <div className="note-warn">Вознаграждение — только за друзей, которые заказали и оплатили услугу, и только после того, как услуга выполнена. За саму рекомендацию ничего не начисляется.</div>
         </section>
